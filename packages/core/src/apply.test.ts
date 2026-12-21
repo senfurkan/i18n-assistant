@@ -27,7 +27,7 @@ function run(input: SessionInput, decisions: Decision[]): SessionState {
   let state = startSession(input);
   for (const decision of decisions) {
     const result = answer(input, state, decision);
-    if (!result.ok) throw new Error(`answer failed: ${result.error}`);
+    if (!result.ok) throw new Error(`answer failed: ${result.error.message}`);
     state = result.state;
   }
   return state;
@@ -253,7 +253,7 @@ describe('applySession on fixtures (round trip)', () => {
       const decision = script[current.finding.text];
       if (!decision) throw new Error(`No scripted answer for "${current.finding.text}"`);
       const result = answer(input, state, decision);
-      if (!result.ok) throw new Error(`answer failed: ${result.error}`);
+      if (!result.ok) throw new Error(`answer failed: ${result.error.message}`);
       state = result.state;
     }
     throw new Error('The session did not finish');

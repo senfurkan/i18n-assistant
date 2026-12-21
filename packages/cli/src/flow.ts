@@ -151,7 +151,7 @@ export async function runFlow(
       }
       const result = answer(input, state, { type: 'useExisting', key });
       if (result.ok) save(result.state);
-      else prompter.error(result.error);
+      else prompter.error(result.error.message);
       continue;
     }
 
@@ -162,7 +162,7 @@ export async function runFlow(
     if (result.ok) {
       save(result.state);
     } else {
-      prompter.error(result.error);
+      prompter.error(result.error.message);
       draft = { itemId: item.id, values };
     }
   }
@@ -180,7 +180,7 @@ async function chooseStart(
 
   const restored = deserializeSession(saved, input);
   if (!restored.ok) {
-    prompter.error(`The saved session cannot be used: ${restored.error}`);
+    prompter.error(`The saved session cannot be used: ${restored.error.message}`);
     const choice = await prompter.select('A saved session was found', [
       { value: 'restart' as const, label: 'Start over' },
     ]);
@@ -326,7 +326,7 @@ function mustAnswer(
 ): SessionState {
   const result = answer(input, state, decision);
   // A skip on the current item is always valid; failing here is a bug.
-  if (!result.ok) throw new Error(`Bug: skip was rejected: ${result.error}`);
+  if (!result.ok) throw new Error(`Bug: skip was rejected: ${result.error.message}`);
   return result.state;
 }
 

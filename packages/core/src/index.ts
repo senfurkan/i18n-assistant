@@ -19,12 +19,23 @@ export type {
   Decision,
   HistoryEntry,
   ItemStatus,
+  LoadResult,
   SessionInput,
   SessionItem,
   SessionState,
   SessionView,
   ViewItem,
 } from './session.ts';
+export type {
+  AnswerError,
+  AnswerErrorCode,
+  LoadError,
+  LoadErrorCode,
+  SavedEntryInvalidError,
+  SessionError,
+  SessionErrorCode,
+  SessionErrorParams,
+} from './errors.ts';
 export { applySession } from './apply.ts';
 export type { ApplyResult } from './apply.ts';
 export { suggestKey } from './suggest.ts';

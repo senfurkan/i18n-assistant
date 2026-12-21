@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { UI_LOCALES } from '../i18n.ts';
 
 const { t, locale } = useI18n();
 
-const LABEL_KEYS = { en: 'language.en', tr: 'language.tr' } as const;
+// Literal keys, so the i18n key test can find them (see i18nKeys.test.ts).
+const labels = computed(() => ({ en: t('language.en'), tr: t('language.tr') }));
 </script>
 
 <template>
@@ -22,7 +24,7 @@ const LABEL_KEYS = { en: 'language.en', tr: 'language.tr' } as const;
         :aria-pressed="locale === code"
         @click="locale = code"
       >
-        {{ t(LABEL_KEYS[code]) }}
+        {{ labels[code] }}
       </button>
     </div>
   </header>

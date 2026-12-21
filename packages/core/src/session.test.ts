@@ -11,7 +11,8 @@ import {
   startSession,
   undo,
 } from './session.ts';
-import type { Decision, SessionInput, SessionState } from './session.ts';
+import type { SessionError } from './errors.ts';
+import type { AnswerResult, Decision, LoadResult, SessionInput, SessionState } from './session.ts';
 
 const PATH = 'src/ProfileForm.vue';
 // Items in order: Ad Soyad (new), Geri (matched), Kaydet (ambiguous), Ad Soyad (new), Telefon (new).
@@ -38,7 +39,7 @@ const makeInput = (source = SOURCE): SessionInput => ({
 /** Answers and fails the test right away on an error, so steps read like a script. */
 function mustAnswer(input: SessionInput, state: SessionState, decision: Decision): SessionState {
   const result = answer(input, state, decision);
-  if (!result.ok) throw new Error(`answer failed: ${result.error}`);
+  if (!result.ok) throw new Error(`answer failed: ${result.error.message}`);
   return result.state;
 }
 
@@ -137,7 +138,7 @@ describe('answer: create validation', () => {
   const start = startSession(input);
   const errorFor = (state: SessionState, decision: Decision) => {
     const result = answer(input, state, decision);
-    return result.ok ? null : result.error;
+    return result.ok ? null : result.error.message;
   };
 
   it.each([
@@ -171,7 +172,10 @@ describe('answer: create validation', () => {
     // "common" alone fails the format rule, so use a deeper existing key for this direction.
     const deep = { ...makeInput(), tr: new Map([['profile.form.name', 'Ad']]) };
     const result = answer(deep, startSession(deep), create('profile.form', '', 'Form'));
-    expect(result).toEqual({ ok: false, error: expect.stringMatching(/conflicts with/) });
+    expect(result).toEqual({
+      ok: false,
+      error: expect.objectContaining({ message: expect.stringMatching(/conflicts with/) }),
+    });
   });
 
   it('checks prefix conflicts against keys created in this session too', () => {
@@ -233,7 +237,9 @@ describe('answer: useExisting', () => {
     const result = answer(input, atKaydet, { type: 'useExisting', key: 'common.back' });
     expect(result).toEqual({
       ok: false,
-      error: expect.stringMatching(/not one of the candidates/),
+      error: expect.objectContaining({
+        message: expect.stringMatching(/not one of the candidates/),
+      }),
     });
   });
 
@@ -258,7 +264,10 @@ describe('answer: useExisting', () => {
 
   it('rejects an unknown key on a new item', () => {
     const result = answer(input, startSession(input), { type: 'useExisting', key: 'profile.nope' });
-    expect(result).toEqual({ ok: false, error: expect.stringMatching(/does not exist/) });
+    expect(result).toEqual({
+      ok: false,
+      error: expect.objectContaining({ message: expect.stringMatching(/does not exist/) }),
+    });
   });
 });
 
@@ -355,7 +364,7 @@ describe('answer: skip and completion', () => {
     });
     expect(answer(input, state, { type: 'skip' })).toEqual({
       ok: false,
-      error: expect.stringMatching(/no item left/),
+      error: expect.objectContaining({ message: expect.stringMatching(/no item left/) }),
     });
   });
 });
@@ -368,7 +377,7 @@ describe('serializeSession / deserializeSession', () => {
 
   it('roundtrips to the same view', () => {
     const result = deserializeSession(serializeSession(saved), input);
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error.message);
     expect(result.state).toEqual(saved);
     expect(getView(input, result.state)).toEqual(getView(input, saved));
   });
@@ -380,7 +389,7 @@ describe('serializeSession / deserializeSession', () => {
 
   const errorOf = (json: string, using = input) => {
     const result = deserializeSession(json, using);
-    return result.ok ? null : result.error;
+    return result.ok ? null : result.error.message;
   };
   const tamper = (change: (data: Record<string, unknown>) => void) => {
     const data = JSON.parse(serializeSession(saved)) as Record<string, unknown>;
@@ -544,5 +553,173 @@ describe('session on fixtures', () => {
     expect(new Set(createdTr).size).toBe(createdTr.length);
     expect(createdTr.filter((text) => existingTr.has(text))).toEqual([]);
     expect(resolved('Varsayılanlara dön')).toEqual([['src/SettingsPage.vue', 'decided', null]]);
+  });
+});
+
+describe('error codes and params', () => {
+  const input = makeInput();
+  const start = startSession(input);
+  const atKaydet = mustAnswer(input, start, create('profile.fullName', '', 'Full name'));
+  const complete = mustAnswer(
+    input,
+    mustAnswer(input, atKaydet, { type: 'useExisting', key: 'common.save' }),
+    { type: 'skip' },
+  );
+  /** Only code and params: the messages are checked by the tests above. */
+  const errorOf = (result: AnswerResult | LoadResult): Pick<SessionError, 'code' | 'params'> => {
+    if (result.ok) throw new Error('expected an error');
+    return { code: result.error.code, params: result.error.params };
+  };
+  const load = (data: unknown, using = input) => deserializeSession(JSON.stringify(data), using);
+  const savedData = () => JSON.parse(serializeSession(atKaydet)) as Record<string, unknown>;
+
+  it('sessionComplete', () => {
+    expect(errorOf(answer(input, complete, { type: 'skip' }))).toEqual({
+      code: 'sessionComplete',
+      params: {},
+    });
+  });
+
+  it('notCandidate', () => {
+    expect(errorOf(answer(input, atKaydet, { type: 'useExisting', key: 'common.back' }))).toEqual({
+      code: 'notCandidate',
+      params: { key: 'common.back', candidates: ['common.save', 'profile.saveBtn'] },
+    });
+  });
+
+  it('keyNotFound', () => {
+    expect(errorOf(answer(input, start, { type: 'useExisting', key: 'profile.nope' }))).toEqual({
+      code: 'keyNotFound',
+      params: { key: 'profile.nope' },
+    });
+  });
+
+  it('keyFormat', () => {
+    expect(errorOf(answer(input, start, create('fullName', '', 'Name')))).toEqual({
+      code: 'keyFormat',
+      params: { key: 'fullName' },
+    });
+  });
+
+  it('keyExists', () => {
+    expect(errorOf(answer(input, start, create('common.save', '', 'Name')))).toEqual({
+      code: 'keyExists',
+      params: { key: 'common.save' },
+    });
+  });
+
+  it('keyCreatedTwice', () => {
+    expect(errorOf(answer(input, atKaydet, create('profile.fullName', '', 'Save')))).toEqual({
+      code: 'keyCreatedTwice',
+      params: { key: 'profile.fullName' },
+    });
+  });
+
+  it('keyPrefixConflict', () => {
+    expect(errorOf(answer(input, start, create('profile.title.main', '', 'Name')))).toEqual({
+      code: 'keyPrefixConflict',
+      params: { key: 'profile.title.main', other: 'profile.title' },
+    });
+  });
+
+  it('trDuplicate, with the keys as a sorted array', () => {
+    expect(errorOf(answer(input, start, create('profile.fullName', ' KAYDET ', 'Name')))).toEqual({
+      code: 'trDuplicate',
+      params: { tr: 'KAYDET', keys: ['common.save', 'profile.saveBtn'] },
+    });
+  });
+
+  it('enEmpty', () => {
+    expect(errorOf(answer(input, start, create('profile.fullName', '', ' ')))).toEqual({
+      code: 'enEmpty',
+      params: {},
+    });
+  });
+
+  it('savedInvalidJson', () => {
+    expect(errorOf(deserializeSession('{', input))).toEqual({
+      code: 'savedInvalidJson',
+      params: {},
+    });
+  });
+
+  it('savedNotObject', () => {
+    expect(errorOf(load([]))).toEqual({ code: 'savedNotObject', params: {} });
+  });
+
+  it.each([
+    [2, '2'],
+    ['1', '"1"'],
+    [undefined, 'undefined'],
+  ])('savedVersion for %j', (version, shown) => {
+    expect(errorOf(load({ ...savedData(), version }))).toEqual({
+      code: 'savedVersion',
+      params: { version: shown, expected: '1' },
+    });
+  });
+
+  it('savedNoFingerprint', () => {
+    expect(errorOf(load({ ...savedData(), fingerprint: 1 }))).toEqual({
+      code: 'savedNoFingerprint',
+      params: {},
+    });
+  });
+
+  it('savedNoHistory', () => {
+    expect(errorOf(load({ ...savedData(), history: {} }))).toEqual({
+      code: 'savedNoHistory',
+      params: {},
+    });
+  });
+
+  it('savedEntryMalformed', () => {
+    expect(errorOf(load({ ...savedData(), history: [{ itemId: 'x' }] }))).toEqual({
+      code: 'savedEntryMalformed',
+      params: { index: '0' },
+    });
+  });
+
+  it('savedFingerprint', () => {
+    const changed = makeInput(SOURCE.replace('Telefon', 'Telefon numarası'));
+    expect(errorOf(load(savedData(), changed))).toEqual({
+      code: 'savedFingerprint',
+      params: { saved: atKaydet.fingerprint, current: startSession(changed).fingerprint },
+    });
+  });
+
+  it('savedEntryWrongItem', () => {
+    const history = [{ itemId: `${PATH}:0`, decision: { type: 'skip' } }];
+    expect(errorOf(load({ ...savedData(), history }))).toEqual({
+      code: 'savedEntryWrongItem',
+      params: { index: '0', itemId: `${PATH}:0`, current: getView(input, start).current?.id },
+    });
+  });
+
+  it('savedEntryAfterEnd', () => {
+    const history = [...complete.history, { itemId: `${PATH}:0`, decision: { type: 'skip' } }];
+    expect(errorOf(load({ ...savedData(), history }))).toEqual({
+      code: 'savedEntryAfterEnd',
+      params: { index: '3', itemId: `${PATH}:0` },
+    });
+  });
+
+  it('savedEntryInvalid, with the answer error as cause', () => {
+    const itemId = getView(input, atKaydet).current?.id;
+    const history = [
+      ...atKaydet.history,
+      { itemId, decision: { type: 'useExisting', key: 'common.back' } },
+    ];
+    const result = load({ ...savedData(), history });
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'savedEntryInvalid',
+        params: { index: '1' },
+        cause: {
+          code: 'notCandidate',
+          params: { key: 'common.back', candidates: ['common.save', 'profile.saveBtn'] },
+        },
+      },
+    });
   });
 });

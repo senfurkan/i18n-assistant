@@ -52,5 +52,17 @@
       "skipped": "Texts skipped",
       "pending": "Still open"
     }
+  },
+  "errors": {
+    "sessionComplete": "Every question is answered: there is nothing left to answer.",
+    "notCandidate": "\"{key}\" is not one of the matching keys. Choose {candidates}.",
+    "keyNotFound": "Key \"{key}\" does not exist in tr.json or among the keys created in this session.",
+    "keyFormat": "Key \"{key}\" has an invalid format. Use at least two dot-separated camelCase parts that start with a lowercase letter, for example profile.fullName.",
+    "keyExists": "Key \"{key}\" already exists in the locale files.",
+    "keyCreatedTwice": "Key \"{key}\" was already created in this session.",
+    "keyPrefixConflict": "Key \"{key}\" conflicts with \"{other}\": one key would have to be a text and a group at the same time.",
+    "trDuplicateOne": "The Turkish text \"{tr}\" already has the key {keys}. Use that key instead.",
+    "trDuplicateMany": "The Turkish text \"{tr}\" already has the keys {keys}. Use one of them instead.",
+    "enEmpty": "Enter the English text."
   }
 }

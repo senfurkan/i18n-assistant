@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { Decision } from '@i18n-assistant/core';
+import type { AnswerError, Decision } from '@i18n-assistant/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSessionContext } from '../composables/sessionContext.ts';
+import { sessionErrorText } from '../sessionErrorText.ts';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { input, view, result, existingKeys, suggestedKey, canUndo, answer, undo, reset } =
   useSessionContext();
 
@@ -31,7 +32,11 @@ const draftTr = ref('');
 const draftEn = ref('');
 const otherKey = ref('');
 /** The last error from answer(), and which part of the form it belongs to. */
-const error = ref<{ where: 'create' | 'other' | 'choice'; message: string } | null>(null);
+const error = ref<{ where: 'create' | 'other' | 'choice'; error: AnswerError } | null>(null);
+// Translated on render, so switching the UI language also translates a shown error.
+const errorText = computed(() =>
+  error.value ? sessionErrorText(error.value.error, t, locale.value) : '',
+);
 
 const currentId = computed(() => current.value?.id ?? null);
 
@@ -59,8 +64,8 @@ watch(
 );
 
 function submit(where: 'create' | 'other' | 'choice', decision: Decision): void {
-  const message = answer(decision);
-  error.value = message === null ? null : { where, message };
+  const result = answer(decision);
+  error.value = result === null ? null : { where, error: result };
 }
 
 function submitCreate(): void {
@@ -116,13 +121,14 @@ function confirmReset(): void {
             </button>
           </li>
         </ul>
-        <p v-if="error?.where === 'choice'" class="error" role="alert">{{ error.message }}</p>
+        <p v-if="error?.where === 'choice'" class="error" role="alert">{{ errorText }}</p>
       </template>
 
       <template v-else>
         <p>{{ t('wizard.new') }}</p>
 
-        <form class="form" @submit.prevent="submitCreate">
+        <!-- novalidate: the core checks every field and its error is shown below, translated. -->
+        <form class="form" novalidate @submit.prevent="submitCreate">
           <h3>{{ t('wizard.create.title') }}</h3>
           <label class="field">
             <span>{{ t('wizard.create.key') }}</span>
@@ -146,13 +152,13 @@ function confirmReset(): void {
           </label>
           <label class="field">
             <span>{{ t('wizard.create.en') }}</span>
-            <input v-model="draftEn" lang="en" required />
+            <input v-model="draftEn" lang="en" aria-required="true" />
           </label>
           <button type="submit" class="primary">{{ t('wizard.create.submit') }}</button>
-          <p v-if="error?.where === 'create'" class="error" role="alert">{{ error.message }}</p>
+          <p v-if="error?.where === 'create'" class="error" role="alert">{{ errorText }}</p>
         </form>
 
-        <form class="form" @submit.prevent="submitOther">
+        <form class="form" novalidate @submit.prevent="submitOther">
           <h3>{{ t('wizard.other.title') }}</h3>
           <label class="field">
             <span>{{ t('wizard.other.label') }}</span>
@@ -164,7 +170,7 @@ function confirmReset(): void {
             </select>
           </label>
           <button type="submit" :disabled="otherKey === ''">{{ t('wizard.other.submit') }}</button>
-          <p v-if="error?.where === 'other'" class="error" role="alert">{{ error.message }}</p>
+          <p v-if="error?.where === 'other'" class="error" role="alert">{{ errorText }}</p>
         </form>
       </template>
     </template>

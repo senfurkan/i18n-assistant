@@ -8,7 +8,13 @@ import {
   suggestKey,
   undo as undoCore,
 } from '@i18n-assistant/core';
-import type { ApplyResult, Decision, SessionInput, SessionState } from '@i18n-assistant/core';
+import type {
+  AnswerError,
+  ApplyResult,
+  Decision,
+  SessionInput,
+  SessionState,
+} from '@i18n-assistant/core';
 import { computed, ref, shallowRef } from 'vue';
 import type { ComputedRef, Ref, ShallowRef } from 'vue';
 
@@ -95,8 +101,8 @@ export function useSession(initialInput: SessionInput, options: UseSessionOption
     if (!saved) notice.value = 'saveFailed';
   }
 
-  /** Answers the current item. Returns the error message from the core, or null on success. */
-  function answer(decision: Decision): string | null {
+  /** Answers the current item. Returns the error from the core (translate it), or null. */
+  function answer(decision: Decision): AnswerError | null {
     const outcome = answerCore(input.value, state.value, decision);
     if (!outcome.ok) return outcome.error;
     commit(outcome.state);

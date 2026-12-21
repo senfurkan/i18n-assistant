@@ -1,3 +1,5 @@
+import { savedEntryInvalid, sessionError } from './errors.ts';
+import type { AnswerError, LoadError } from './errors.ts';
 import { createMatcher } from './match.ts';
 import type { MatchResult } from './match.ts';
 import { normalizeText } from './normalize.ts';
@@ -61,7 +63,8 @@ export interface SessionView {
   isComplete: boolean;
 }
 
-export type AnswerResult = { ok: true; state: SessionState } | { ok: false; error: string };
+export type AnswerResult = { ok: true; state: SessionState } | { ok: false; error: AnswerError };
+export type LoadResult = { ok: true; state: SessionState } | { ok: false; error: LoadError };
 
 const VERSION = 1;
 const KEY_FORMAT = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
@@ -142,7 +145,7 @@ function progressOf(items: ViewItem[]): { done: number; total: number } {
 /** Applies a decision to the current item. Returns an error instead of throwing on bad input. */
 export function answer(input: SessionInput, state: SessionState, decision: Decision): AnswerResult {
   const { current } = getView(input, state);
-  if (!current) return fail('The session is complete: there is no item left to answer');
+  if (!current) return fail(sessionError('sessionComplete', {}));
 
   const checked = checkDecision(input, state, current, decision);
   if (!checked.ok) return checked;
@@ -168,46 +171,48 @@ export function serializeSession(state: SessionState): string {
  * Restores a saved session. The JSON is untrusted (disk, localStorage), so its shape is checked,
  * then the history is replayed through `answer()`, so every rule is checked again.
  */
-export function deserializeSession(json: string, input: SessionInput): AnswerResult {
+export function deserializeSession(json: string, input: SessionInput): LoadResult {
   let data: unknown;
   try {
     data = JSON.parse(json);
   } catch {
-    return fail('The saved session is not valid JSON');
+    return fail(sessionError('savedInvalidJson', {}));
   }
-  if (!isRecord(data)) return fail('The saved session must be a JSON object');
+  if (!isRecord(data)) return fail(sessionError('savedNotObject', {}));
   if (data.version !== VERSION) {
-    return fail(`Unsupported session version ${JSON.stringify(data.version)}, expected ${VERSION}`);
+    return fail(
+      sessionError('savedVersion', {
+        // String(): JSON.stringify(undefined) is undefined, not a string.
+        version: String(JSON.stringify(data.version)),
+        expected: String(VERSION),
+      }),
+    );
   }
-  if (typeof data.fingerprint !== 'string') return fail('The saved session has no fingerprint');
-  if (!Array.isArray(data.history)) return fail('The saved session has no history array');
+  if (typeof data.fingerprint !== 'string') return fail(sessionError('savedNoFingerprint', {}));
+  if (!Array.isArray(data.history)) return fail(sessionError('savedNoHistory', {}));
 
   const history: HistoryEntry[] = [];
   for (const [index, entry] of (data.history as unknown[]).entries()) {
     const parsed = parseHistoryEntry(entry);
-    if (!parsed) return fail(`History entry ${index} is malformed`);
+    if (!parsed) return fail(sessionError('savedEntryMalformed', { index: String(index) }));
     history.push(parsed);
   }
 
   const expected = fingerprintOf(input);
   if (data.fingerprint !== expected) {
-    return fail(
-      'The files or locale messages changed since this session was saved ' +
-        `(saved fingerprint ${data.fingerprint}, current ${expected}). Start a new session.`,
-    );
+    return fail(sessionError('savedFingerprint', { saved: data.fingerprint, current: expected }));
   }
 
   let state: SessionState = { version: VERSION, fingerprint: expected, history: [] };
   for (const [index, entry] of history.entries()) {
     const { current } = getView(input, state);
-    if (current?.id !== entry.itemId) {
-      return fail(
-        `History entry ${index} answers "${entry.itemId}", but the current item is ` +
-          `${current ? `"${current.id}"` : 'none'}`,
-      );
+    const params = { index: String(index), itemId: entry.itemId };
+    if (!current) return fail(sessionError('savedEntryAfterEnd', params));
+    if (current.id !== entry.itemId) {
+      return fail(sessionError('savedEntryWrongItem', { ...params, current: current.id }));
     }
     const result = answer(input, state, entry.decision);
-    if (!result.ok) return fail(`History entry ${index} is invalid: ${result.error}`);
+    if (!result.ok) return fail(savedEntryInvalid(index, result.error));
     state = result.state;
   }
   return { ok: true, state };
@@ -298,7 +303,7 @@ function checkDecision(
   state: SessionState,
   current: SessionItem,
   decision: Decision,
-): { ok: true; decision: Decision } | { ok: false; error: string } {
+): { ok: true; decision: Decision } | { ok: false; error: AnswerError } {
   const created = state.history.flatMap((entry) =>
     entry.decision.type === 'create' ? [entry.decision] : [],
   );
@@ -313,12 +318,10 @@ function checkDecision(
       // The current item is never 'matched' (that is auto), so it is 'ambiguous' or 'new'.
       if (current.match.status === 'ambiguous') {
         if (!current.match.keys.includes(key)) {
-          return fail(
-            `Key "${key}" is not one of the candidates: ${current.match.keys.join(', ')}`,
-          );
+          return fail(sessionError('notCandidate', { key, candidates: current.match.keys }));
         }
       } else if (!input.tr.has(key) && !createdKeys.includes(key)) {
-        return fail(`Key "${key}" does not exist in tr or among the keys created in this session`);
+        return fail(sessionError('keyNotFound', { key }));
       }
       return { ok: true, decision: { type: 'useExisting', key } };
     }
@@ -326,23 +329,17 @@ function checkDecision(
     case 'create': {
       const { key } = decision;
       if (!KEY_FORMAT.test(key)) {
-        return fail(
-          `Key "${key}" has an invalid format: use dot-separated camelCase segments ` +
-            'starting with a lowercase letter, at least two (for example "profile.fullName")',
-        );
+        return fail(sessionError('keyFormat', { key }));
       }
       if (input.tr.has(key) || input.en.has(key)) {
-        return fail(`Key "${key}" already exists in the locale messages`);
+        return fail(sessionError('keyExists', { key }));
       }
       if (createdKeys.includes(key)) {
-        return fail(`Key "${key}" was already created earlier in this session`);
+        return fail(sessionError('keyCreatedTwice', { key }));
       }
       for (const other of [...input.tr.keys(), ...input.en.keys(), ...createdKeys]) {
         if (other.startsWith(`${key}.`) || key.startsWith(`${other}.`)) {
-          return fail(
-            `Key "${key}" conflicts with "${other}": one key would have to be ` +
-              'a string and an object at the same time',
-          );
+          return fail(sessionError('keyPrefixConflict', { key, other }));
         }
       }
 
@@ -353,14 +350,10 @@ function checkDecision(
         ...[...input.tr].filter(([, value]) => normalizeText(value) === text).map(([k]) => k),
         ...created.filter((entry) => normalizeText(entry.tr) === text).map((entry) => entry.key),
       ].sort();
-      if (owners.length > 0) {
-        const advice =
-          owners.length === 1 ? 'Use that key instead.' : 'Use one of these keys instead.';
-        return fail(`Turkish text "${tr}" already exists as ${owners.join(', ')}. ${advice}`);
-      }
+      if (owners.length > 0) return fail(sessionError('trDuplicate', { tr, keys: owners }));
 
       const en = decision.en.trim();
-      if (en === '') return fail('The English text must not be empty');
+      if (en === '') return fail(sessionError('enEmpty', {}));
       return { ok: true, decision: { type: 'create', key, tr, en } };
     }
   }
@@ -392,6 +385,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function fail(error: string): { ok: false; error: string } {
+function fail<E>(error: E): { ok: false; error: E } {
   return { ok: false, error };
 }

@@ -52,5 +52,17 @@
       "skipped": "Atlanan metin",
       "pending": "Açık kalan"
     }
+  },
+  "errors": {
+    "sessionComplete": "Tüm sorular cevaplandı: cevaplanacak bir şey kalmadı.",
+    "notCandidate": "\"{key}\" eşleşen key'lerden biri değil. {candidates} seç.",
+    "keyNotFound": "\"{key}\" key'i tr.json'da ya da bu oturumda oluşturulan key'ler arasında yok.",
+    "keyFormat": "\"{key}\" key'inin biçimi geçersiz. Küçük harfle başlayan, noktayla ayrılmış en az iki camelCase parça kullan, örneğin profile.fullName.",
+    "keyExists": "\"{key}\" key'i locale dosyalarında zaten var.",
+    "keyCreatedTwice": "\"{key}\" key'i bu oturumda zaten oluşturuldu.",
+    "keyPrefixConflict": "\"{key}\" key'i \"{other}\" ile çakışıyor: bir key aynı anda hem metin hem grup olamaz.",
+    "trDuplicateOne": "\"{tr}\" Türkçe metninin zaten bir key'i var: {keys}. Onu kullan.",
+    "trDuplicateMany": "\"{tr}\" Türkçe metninin zaten key'leri var: {keys}. Bunlardan birini kullan.",
+    "enEmpty": "İngilizce metni gir."
   }
 }

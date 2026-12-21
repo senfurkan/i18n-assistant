@@ -81,7 +81,7 @@ describe('useSession', () => {
     const saved = storage.getItem(KEY);
 
     const error = session.answer({ type: 'create', key: 'profile.fullName', tr: '', en: ' ' });
-    expect(error).toBe('The English text must not be empty');
+    expect(error).toMatchObject({ code: 'enEmpty', params: {} });
     expect(session.state.value.history).toHaveLength(1);
     expect(storage.getItem(KEY)).toBe(saved);
   });
