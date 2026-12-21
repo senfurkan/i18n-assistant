@@ -107,7 +107,10 @@ export async function runFlow(
   };
   const saveAndExit = (): FlowOutcome => {
     save(state);
-    prompter.outro('Saved. Run the same command again to continue where you left off.');
+    prompter.outro(
+      'Progress saved. No files were changed yet. Run the same command again to continue, ' +
+        'then choose "Apply now and finish" to write the changes.',
+    );
     return 'saved';
   };
 
@@ -264,7 +267,11 @@ function actionChoices(input: SessionInput, state: SessionState, item: ViewItem)
   if (state.history.length > 0) {
     choices.push({ value: { type: 'undo' }, label: 'Undo', hint: 'go back one question' });
   }
-  choices.push({ value: { type: 'save' }, label: 'Save and exit' });
+  choices.push({
+    value: { type: 'save' },
+    label: 'Save progress and exit',
+    hint: 'no files are changed yet',
+  });
   choices.push({
     value: { type: 'apply' },
     label: 'Apply now and finish',

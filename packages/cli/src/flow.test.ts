@@ -65,7 +65,8 @@ class FakePrompter implements Prompter {
   readonly messages: string[] = [];
   readonly notes: { title: string; message: string }[] = [];
   readonly texts: TextRequest[] = [];
-  readonly selects: { message: string; labels: string[] }[] = [];
+  readonly selects: { message: string; labels: string[]; hints: (string | undefined)[] }[] = [];
+  readonly outros: string[] = [];
   onSelect: SelectScript;
   onText: TextScript;
   onAutocomplete: (labels: string[]) => string | Cancelled = () => CANCELLED;
@@ -76,7 +77,9 @@ class FakePrompter implements Prompter {
   }
 
   intro(): void {}
-  outro(): void {}
+  outro(message: string): void {
+    this.outros.push(message);
+  }
   info(message: string): void {
     this.messages.push(message);
   }
@@ -92,7 +95,8 @@ class FakePrompter implements Prompter {
 
   async select<T>(message: string, choices: Choice<T>[]): Promise<T | Cancelled> {
     const labels = choices.map((choice) => choice.label);
-    this.selects.push({ message, labels });
+    const hints = choices.map((choice) => choice.hint);
+    this.selects.push({ message, labels, hints });
     const question = QUESTION.exec(message)?.[1] ?? null;
     if (question !== null) this.questions.push(question);
     return pick(choices, this.onSelect(message, labels, question));
@@ -186,7 +190,7 @@ describe('runFlow', () => {
 
   it('shows a summary, then each item with progress, location and a marked line', async () => {
     const prompter = new FakePrompter((message, labels, question) =>
-      question === 'Ad Soyad' ? 'Save and exit' : answerAll(message, labels, question),
+      question === 'Ad Soyad' ? 'Save progress and exit' : answerAll(message, labels, question),
     );
     await runFlow(prompter, new MemoryWorkspace(fixtureInput()));
 
@@ -202,7 +206,7 @@ describe('runFlow', () => {
   });
 
   it('offers one option per candidate for an ambiguous text, and no "Create new key"', async () => {
-    const prompter = new FakePrompter(atQuestion(4, 'Save and exit'));
+    const prompter = new FakePrompter(atQuestion(4, 'Save progress and exit'));
     await runFlow(prompter, new MemoryWorkspace(fixtureInput()));
 
     const kaydet = prompter.selects.find((call) => call.message.includes('"Kaydet"'));
@@ -211,13 +215,13 @@ describe('runFlow', () => {
       'profile.saveBtn',
       'Skip',
       'Undo',
-      'Save and exit',
+      'Save progress and exit',
       'Apply now and finish',
     ]);
   });
 
-  it('"Save and exit" mid-way writes the session and applies nothing', async () => {
-    const prompter = new FakePrompter(atQuestion(3, 'Save and exit'));
+  it('"Save progress and exit" mid-way writes the session and applies nothing', async () => {
+    const prompter = new FakePrompter(atQuestion(3, 'Save progress and exit'));
     const workspace = new MemoryWorkspace(fixtureInput());
 
     expect(await runFlow(prompter, workspace)).toBe('saved');
@@ -227,10 +231,23 @@ describe('runFlow', () => {
     expect(workspace.deletes).toBe(0);
   });
 
+  it('says that "Save progress and exit" changes no files, both in its hint and on exit', async () => {
+    const prompter = new FakePrompter(atQuestion(1, 'Save progress and exit'));
+    await runFlow(prompter, new MemoryWorkspace(fixtureInput()));
+
+    const last = prompter.selects.at(-1);
+    const index = last?.labels.indexOf('Save progress and exit') ?? -1;
+    expect(last?.hints[index]).toBe('no files are changed yet');
+    expect(prompter.outros).toEqual([
+      'Progress saved. No files were changed yet. Run the same command again to continue, ' +
+        'then choose "Apply now and finish" to write the changes.',
+    ]);
+  });
+
   it('resumes at the first unanswered question', async () => {
     const input = fixtureInput();
     const workspace = new MemoryWorkspace(input);
-    await runFlow(new FakePrompter(atQuestion(3, 'Save and exit')), workspace);
+    await runFlow(new FakePrompter(atQuestion(3, 'Save progress and exit')), workspace);
 
     const prompter = new FakePrompter();
     expect(await runFlow(prompter, workspace)).toBe('applied');
@@ -243,7 +260,7 @@ describe('runFlow', () => {
 
   it('"Start over" ignores the saved answers', async () => {
     const workspace = new MemoryWorkspace(fixtureInput());
-    await runFlow(new FakePrompter(atQuestion(3, 'Save and exit')), workspace);
+    await runFlow(new FakePrompter(atQuestion(3, 'Save progress and exit')), workspace);
 
     const prompter = new FakePrompter((message, labels, question) =>
       question === null ? 'Start over' : answerAll(message, labels, question),
@@ -297,7 +314,7 @@ describe('runFlow', () => {
   });
 
   it('suggests the key from suggestKey', async () => {
-    const prompter = new FakePrompter(atQuestion(2, 'Save and exit'));
+    const prompter = new FakePrompter(atQuestion(2, 'Save progress and exit'));
     await runFlow(prompter, new MemoryWorkspace(fixtureInput()));
 
     const keys = prompter.texts.filter((request) => request.message === 'Key');
@@ -307,7 +324,7 @@ describe('runFlow', () => {
     ]);
   });
 
-  it('treats Ctrl+C in a select like "Save and exit"', async () => {
+  it('treats Ctrl+C in a select like "Save progress and exit"', async () => {
     const prompter = new FakePrompter(atQuestion(2, CANCELLED));
     const workspace = new MemoryWorkspace(fixtureInput());
 
@@ -317,7 +334,7 @@ describe('runFlow', () => {
     expect(workspace.results).toEqual([]);
   });
 
-  it('treats Ctrl+C in a text prompt like "Save and exit" and keeps earlier answers', async () => {
+  it('treats Ctrl+C in a text prompt like "Save progress and exit" and keeps earlier answers', async () => {
     let englishPrompts = 0;
     const prompter = new FakePrompter(answerAll, (request) => {
       if (request.message === 'English text' && ++englishPrompts === 3) return CANCELLED;
@@ -333,7 +350,7 @@ describe('runFlow', () => {
 
   it('Ctrl+C on the resume question changes nothing', async () => {
     const workspace = new MemoryWorkspace(fixtureInput());
-    await runFlow(new FakePrompter(atQuestion(3, 'Save and exit')), workspace);
+    await runFlow(new FakePrompter(atQuestion(3, 'Save progress and exit')), workspace);
     const saved = workspace.session;
 
     const prompter = new FakePrompter(() => CANCELLED);
@@ -348,7 +365,7 @@ describe('runFlow', () => {
         undone = true;
         return 'Undo';
       }
-      if (question === QUESTIONS[3]) return 'Save and exit';
+      if (question === QUESTIONS[3]) return 'Save progress and exit';
       return answerAll(message, labels, question);
     });
     const workspace = new MemoryWorkspace(fixtureInput());
@@ -370,7 +387,7 @@ describe('runFlow', () => {
   });
 
   it('hides "Undo" while nothing was answered', async () => {
-    const prompter = new FakePrompter(atQuestion(0, 'Save and exit'));
+    const prompter = new FakePrompter(atQuestion(0, 'Save progress and exit'));
     await runFlow(prompter, new MemoryWorkspace(fixtureInput()));
 
     expect(prompter.selects[0]?.labels).not.toContain('Undo');
@@ -379,7 +396,7 @@ describe('runFlow', () => {
   it('"Use another existing key" answers with the picked key', async () => {
     const prompter = new FakePrompter((message, labels, question) => {
       if (question === QUESTIONS[0]) return 'Use another existing key';
-      if (question === QUESTIONS[1]) return 'Save and exit';
+      if (question === QUESTIONS[1]) return 'Save progress and exit';
       return answerAll(message, labels, question);
     });
     prompter.onAutocomplete = (labels) => {
@@ -424,7 +441,7 @@ describe('runFlow: empty session', () => {
 
   it('deletes an existing session file instead of saving an empty one', async () => {
     const workspace = new MemoryWorkspace(fixtureInput());
-    await runFlow(new FakePrompter(atQuestion(2, 'Save and exit')), workspace);
+    await runFlow(new FakePrompter(atQuestion(2, 'Save progress and exit')), workspace);
     expect(workspace.historyLength()).toBe(2);
 
     // Start over, then quit right away: nothing is left to continue.
@@ -436,7 +453,7 @@ describe('runFlow: empty session', () => {
     expect(workspace.session).toBeNull();
 
     // So the next run starts fresh, without asking "Continue / Start over".
-    const next = new FakePrompter(atQuestion(0, 'Save and exit'));
+    const next = new FakePrompter(atQuestion(0, 'Save progress and exit'));
     await runFlow(next, workspace);
     expect(next.selects[0]?.message).toBe(`What should "${QUESTIONS[0]}" become?`);
   });
@@ -444,7 +461,8 @@ describe('runFlow: empty session', () => {
   it('deletes the session file when undo goes back to no answers', async () => {
     const prompter = new FakePrompter((message, labels, question) => {
       if (question === QUESTIONS[1]) return 'Undo';
-      if (question === QUESTIONS[0] && prompter.questions.length > 1) return 'Save and exit';
+      if (question === QUESTIONS[0] && prompter.questions.length > 1)
+        return 'Save progress and exit';
       return answerAll(message, labels, question);
     });
     const workspace = new MemoryWorkspace(fixtureInput());
