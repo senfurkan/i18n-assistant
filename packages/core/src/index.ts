@@ -27,3 +27,5 @@ export type {
 } from './session.ts';
 export { applySession } from './apply.ts';
 export type { ApplyResult } from './apply.ts';
+export { suggestKey } from './suggest.ts';
+export type { KeySource } from './suggest.ts';

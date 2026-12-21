@@ -68,3 +68,6 @@ These are known gaps of the scanner and of `applySession`. They will move into t
   `{{ $t('key') }}`.
 - **Strings inside `<script>` are not scanned.** Only the `<template>` block is read, so a text
   such as `toast('Kaydedildi')` in `<script setup>` is not found.
+- **Keys in existing locale files outside `[a-zA-Z0-9_.-]` are rejected only at apply time.**
+  `flattenMessages` accepts any key, so such a key can be chosen during the session, and
+  `applySession` throws when it would write it into a template.

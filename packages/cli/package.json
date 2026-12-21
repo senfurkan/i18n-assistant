@@ -1,0 +1,13 @@
+{
+  "name": "@i18n-assistant/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "i18n-assistant": "./src/main.ts"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "@i18n-assistant/core": "*"
+  }
+}
