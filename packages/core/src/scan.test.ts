@@ -82,6 +82,7 @@ describe('scanTemplate on fixtures', () => {
   // Expected lists come from the table in fixtures/README.md, in source order.
   it('finds the expected texts in ProfilePage.vue', () => {
     expect(texts(read('ProfilePage.vue'))).toEqual([
+      'Hesap bilgileri',
       'Fotoğrafı değiştir',
       'Ad Soyad',
       'E-posta',
@@ -95,12 +96,15 @@ describe('scanTemplate on fixtures', () => {
   it('finds the expected texts in SettingsPage.vue', () => {
     expect(texts(read('SettingsPage.vue'))).toEqual([
       'GERİ',
+      'Yardım',
       'Ayarlarda ara',
       'Bildirimler',
       'E-posta bildirimleri',
       'Karanlık mod',
       'Dil',
+      'Hesap bilgileri',
       'Varsayılanlara dön',
+      'Yardım',
     ]);
   });
 

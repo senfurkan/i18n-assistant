@@ -7,6 +7,8 @@
   e) Uppercase / Turkish characters . <button>GERİ</button> → in JSON: "Geri"
   f) Must not be caught ............. {{ unreadCount }}, <span>:</span>, <span>—</span>, <span>3</span>,
                                        <span>&nbsp;</span>
+  g) Same MISSING text in 2 files ... <a>Hesap bilgileri</a> (also in ProfilePage.vue), asked only once
+  h) Same MISSING text twice here ... <a>Yardım</a> and title="Yardım", asked only once
 -->
 <script setup lang="ts">
 defineProps<{
@@ -19,6 +21,7 @@ defineProps<{
     <header>
       <button>GERİ</button>
       <h1>{{ $t('settings.title') }}</h1>
+      <a href="/help">Yardım</a>
     </header>
 
     <input type="search" placeholder="Ayarlarda ara" />
@@ -41,8 +44,11 @@ defineProps<{
       <span>&nbsp;</span>
     </div>
 
+    <a href="/profile">Hesap bilgileri</a>
+
     <footer class="actions">
       <button title="Varsayılanlara dön"><i class="icon-reset" /></button>
+      <button title="Yardım"><i class="icon-help" /></button>
       <button>{{ $t('common.save') }}</button>
     </footer>
   </section>

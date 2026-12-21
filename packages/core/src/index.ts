@@ -5,3 +5,23 @@ export { flattenMessages } from './messages.ts';
 export type { LocaleMessages } from './messages.ts';
 export { createMatcher } from './match.ts';
 export type { MatchResult } from './match.ts';
+export {
+  answer,
+  deserializeSession,
+  fnv1a32,
+  getView,
+  serializeSession,
+  startSession,
+  undo,
+} from './session.ts';
+export type {
+  AnswerResult,
+  Decision,
+  HistoryEntry,
+  ItemStatus,
+  SessionInput,
+  SessionItem,
+  SessionState,
+  SessionView,
+  ViewItem,
+} from './session.ts';

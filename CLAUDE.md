@@ -38,3 +38,4 @@ Prettier uses single quotes, semicolons, trailing commas and a print width of 10
 - `fixtures/` is read-only. The CLI copies it into `.demo/` and works there.
 - `typescript` is pinned to `~6.0.x` because `typescript-eslint` requires `<6.1.0`. Do not upgrade to TS 7.
 - Ask before adding a new dependency: why is it needed, and can it be done without one?
+- `SessionInput` objects are immutable. Never mutate `files`, `tr` or `en` in place; create a new input object instead. The session caches scan results in a `WeakMap` keyed by the input object, so a mutated input gives stale results. In Vue, keep the input in `shallowRef` or wrap it with `markRaw`, never inside `reactive()` (a reactive proxy is a different object than the one used as the cache key).

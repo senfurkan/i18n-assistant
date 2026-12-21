@@ -79,6 +79,7 @@ describe('createMatcher on fixtures', () => {
   // Expected results come from the table in fixtures/README.md, in source order.
   it('classifies every finding in ProfilePage.vue', () => {
     expect(classify('ProfilePage.vue')).toEqual([
+      ['Hesap bilgileri', NEW],
       ['Fotoğrafı değiştir', matched('profile.changePhoto')],
       ['Ad Soyad', NEW],
       ['E-posta', matched('profile.email')],
@@ -92,12 +93,15 @@ describe('createMatcher on fixtures', () => {
   it('classifies every finding in SettingsPage.vue', () => {
     expect(classify('SettingsPage.vue')).toEqual([
       ['GERİ', matched('common.back')],
+      ['Yardım', NEW],
       ['Ayarlarda ara', matched('settings.searchPlaceholder')],
       ['Bildirimler', matched('settings.notifications')],
       ['E-posta bildirimleri', NEW],
       ['Karanlık mod', NEW],
       ['Dil', matched('settings.language')],
+      ['Hesap bilgileri', NEW],
       ['Varsayılanlara dön', NEW],
+      ['Yardım', NEW],
     ]);
   });
 });

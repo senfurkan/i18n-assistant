@@ -7,6 +7,7 @@
   e) Uppercase / Turkish characters . <button>İPTAL</button> → in JSON: "İptal"
   f) Must not be caught ............. {{ user.name }}, {{ user.email }}, <span>:</span>, <span>—</span>,
                                        <span>12</span>, <span> </span>
+  g) Same MISSING text in 2 files ... <h2>Hesap bilgileri</h2> (also in SettingsPage.vue), asked only once
 -->
 <script setup lang="ts">
 defineProps<{
@@ -17,6 +18,7 @@ defineProps<{
 <template>
   <section class="profile-page">
     <h1>{{ $t('profile.title') }}</h1>
+    <h2>Hesap bilgileri</h2>
 
     <button aria-label="Fotoğrafı değiştir" class="avatar-button">
       <img src="/avatar.png" alt="" />
