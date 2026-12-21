@@ -1,0 +1,56 @@
+{
+  "app": {
+    "title": "i18n-assistant",
+    "tagline": "Find hard-coded texts in Vue templates and turn them into i18n keys."
+  },
+  "language": {
+    "label": "Interface language",
+    "en": "English",
+    "tr": "Türkçe"
+  },
+  "notice": {
+    "restoreFailed": "Your saved progress no longer matches the demo files, so a new session was started.",
+    "saveFailed": "Your progress cannot be saved in this browser. It will be lost when you leave the page.",
+    "dismiss": "Dismiss"
+  },
+  "pane": {
+    "source": "Source",
+    "wizard": "Wizard",
+    "result": "Result",
+    "comingSoon": "Coming in 8b."
+  },
+  "wizard": {
+    "progressLabel": "Questions answered",
+    "progress": "{done} / {total}",
+    "location": "{path}:{line}",
+    "ambiguous": "Matches {count} existing keys. Choose one:",
+    "new": "No existing key.",
+    "create": {
+      "title": "Create a new key",
+      "key": "Key",
+      "tr": "Turkish text",
+      "trHint": "Leave empty to keep the original text.",
+      "en": "English text",
+      "submit": "Create key"
+    },
+    "other": {
+      "title": "Use another existing key",
+      "label": "Existing key",
+      "placeholder": "Choose a key…",
+      "option": "{key} — {value}",
+      "submit": "Use this key"
+    },
+    "skip": "Skip",
+    "undo": "Undo",
+    "reset": "Reset demo",
+    "resetConfirm": "Start the demo over? All answers will be lost.",
+    "done": {
+      "title": "Done",
+      "summary": "Every question is answered.",
+      "replaced": "Texts replaced",
+      "created": "Keys created",
+      "skipped": "Texts skipped",
+      "pending": "Still open"
+    }
+  }
+}

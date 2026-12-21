@@ -1,0 +1,56 @@
+{
+  "app": {
+    "title": "i18n-assistant",
+    "tagline": "Vue şablonlarındaki düz metinleri bul ve i18n key'lerine dönüştür."
+  },
+  "language": {
+    "label": "Arayüz dili",
+    "en": "English",
+    "tr": "Türkçe"
+  },
+  "notice": {
+    "restoreFailed": "Kayıtlı ilerlemen demo dosyalarıyla artık uyuşmuyor, bu yüzden yeni bir oturum başlatıldı.",
+    "saveFailed": "İlerlemen bu tarayıcıda kaydedilemiyor. Sayfadan çıkınca kaybolacak.",
+    "dismiss": "Kapat"
+  },
+  "pane": {
+    "source": "Kaynak",
+    "wizard": "Sihirbaz",
+    "result": "Sonuç",
+    "comingSoon": "8b'de gelecek."
+  },
+  "wizard": {
+    "progressLabel": "Cevaplanan sorular",
+    "progress": "{done} / {total}",
+    "location": "{path}:{line}",
+    "ambiguous": "{count} mevcut key ile eşleşiyor. Birini seç:",
+    "new": "Mevcut bir key yok.",
+    "create": {
+      "title": "Yeni key oluştur",
+      "key": "Key",
+      "tr": "Türkçe metin",
+      "trHint": "Boş bırakırsan orijinal metin kullanılır.",
+      "en": "İngilizce metin",
+      "submit": "Key oluştur"
+    },
+    "other": {
+      "title": "Başka bir mevcut key kullan",
+      "label": "Mevcut key",
+      "placeholder": "Bir key seç…",
+      "option": "{key} — {value}",
+      "submit": "Bu key'i kullan"
+    },
+    "skip": "Atla",
+    "undo": "Geri al",
+    "reset": "Demoyu sıfırla",
+    "resetConfirm": "Demo baştan başlasın mı? Tüm cevaplar silinecek.",
+    "done": {
+      "title": "Bitti",
+      "summary": "Tüm sorular cevaplandı.",
+      "replaced": "Değiştirilen metin",
+      "created": "Oluşturulan key",
+      "skipped": "Atlanan metin",
+      "pending": "Açık kalan"
+    }
+  }
+}

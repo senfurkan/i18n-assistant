@@ -10,7 +10,9 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/cli --noEmit && tsc -p scripts --noEmit",
+    "dev": "npm run dev -w @i18n-assistant/web",
+    "build": "npm run build -w @i18n-assistant/web",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/cli --noEmit && tsc -p scripts --noEmit && vue-tsc -p apps/web --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -25,6 +27,7 @@
     "@types/node": "^22.19.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",

@@ -1,0 +1,22 @@
+{
+  "name": "@i18n-assistant/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@i18n-assistant/core": "*",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.5.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5",
+    "vue-tsc": "^3.4.4"
+  }
+}

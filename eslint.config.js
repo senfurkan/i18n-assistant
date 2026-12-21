@@ -3,10 +3,12 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+import pluginVue from 'eslint-plugin-vue';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '.demo/**', 'coverage/**'],
+    // fixtures/ is a deliberately messy sample project (the tool's input), not our code.
+    ignores: ['**/node_modules/**', '**/dist/**', '.demo/**', 'coverage/**', 'fixtures/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,
@@ -42,6 +44,25 @@ export default tseslint.config(
           message: 'core must not use Node globals. It has to run in the browser too.',
         })),
       ],
+    },
+  },
+  // Vue single-file components: vue-eslint-parser for the template, typescript-eslint for
+  // <script lang="ts">.
+  ...pluginVue.configs['flat/recommended'],
+  {
+    files: ['**/*.vue'],
+    languageOptions: {
+      parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
+    },
+  },
+  {
+    files: ['apps/web/src/**'],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+    rules: {
+      // Dogfooding: every UI text goes through t(), so the web app passes its own check.
+      'vue/no-bare-strings-in-template': 'error',
     },
   },
   // Prettier en sonda: format kurallarını kapatır, çakışma olmaz.
