@@ -49,10 +49,16 @@ export interface Workspace {
   readSession(): string | null;
   writeSession(json: string): void;
   deleteSession(): void;
-  writeResult(result: ApplyResult): void;
+  /** Writes the changed files. Returns their paths, relative to the target directory. */
+  writeResult(result: ApplyResult): string[];
 }
 
 export type FlowOutcome = 'applied' | 'saved' | 'aborted';
+
+export interface FlowOptions {
+  /** The target is the `.demo/` copy of `fixtures/`, so a `git diff` of the two shows the result. */
+  isDemo?: boolean;
+}
 
 export const DIFF_HINT = 'git diff --no-index fixtures .demo';
 
@@ -76,7 +82,11 @@ interface Draft {
  * The session file is written after every answer and undo, so quitting at any point loses
  * nothing. Returns how the run ended.
  */
-export async function runFlow(prompter: Prompter, workspace: Workspace): Promise<FlowOutcome> {
+export async function runFlow(
+  prompter: Prompter,
+  workspace: Workspace,
+  options: FlowOptions = {},
+): Promise<FlowOutcome> {
   const input = workspace.readInput();
   prompter.intro('i18n-assistant');
 
@@ -91,7 +101,9 @@ export async function runFlow(prompter: Prompter, workspace: Workspace): Promise
 
   const save = (next: SessionState) => {
     state = next;
-    workspace.writeSession(serializeSession(state));
+    // An empty history has nothing to resume, so the next run must start fresh without asking.
+    if (state.history.length === 0) workspace.deleteSession();
+    else workspace.writeSession(serializeSession(state));
   };
   const saveAndExit = (): FlowOutcome => {
     save(state);
@@ -155,7 +167,7 @@ export async function runFlow(prompter: Prompter, workspace: Workspace): Promise
     }
   }
 
-  return finish(prompter, workspace, input, state);
+  return finish(prompter, workspace, input, state, options.isDemo ?? false);
 }
 
 async function chooseStart(
@@ -323,9 +335,10 @@ function finish(
   workspace: Workspace,
   input: SessionInput,
   state: SessionState,
+  isDemo: boolean,
 ): FlowOutcome {
   const result = applySession(input, state);
-  workspace.writeResult(result);
+  const written = workspace.writeResult(result);
   workspace.deleteSession();
 
   const changed = result.files.filter((file) => file.changed).length;
@@ -340,7 +353,13 @@ function finish(
     ].join('\n'),
     'Done',
   );
-  prompter.success(`See the changes with: ${DIFF_HINT}`);
+  if (isDemo) {
+    prompter.success(`See the changes with: ${DIFF_HINT}`);
+  } else if (written.length > 0) {
+    prompter.success(['Changed files:', ...written.map((path) => `  ${path}`)].join('\n'));
+  } else {
+    prompter.info('No files changed.');
+  }
   prompter.outro('Finished.');
   return 'applied';
 }

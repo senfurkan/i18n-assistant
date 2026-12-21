@@ -51,13 +51,23 @@ export function createFsWorkspace(options: WorkspaceOptions): Workspace {
       rmSync(sessionPath, { force: true });
     },
 
-    writeResult(result: ApplyResult): void {
+    writeResult(result: ApplyResult): string[] {
+      const written: string[] = [];
       for (const file of result.files) {
-        if (file.changed) writeFileAtomic(join(dir, file.path), file.source);
+        if (!file.changed) continue;
+        writeFileAtomic(join(dir, file.path), file.source);
+        written.push(file.path);
       }
       // Only rewrite a locale file whose content changed, so an untouched file keeps its bytes.
-      writeIfChanged(trPath, result.tr);
-      writeIfChanged(enPath, result.en);
+      for (const [path, data] of [
+        [trPath, result.tr],
+        [enPath, result.en],
+      ] as const) {
+        if (readFileSync(path, 'utf8') === data) continue;
+        writeFileAtomic(path, data);
+        written.push(toPosix(relative(dir, path)));
+      }
+      return written;
     },
   };
 }
@@ -77,10 +87,6 @@ export function writeFileAtomic(path: string, data: string): void {
     rmSync(temp, { force: true });
     throw error;
   }
-}
-
-function writeIfChanged(path: string, data: string): void {
-  if (readFileSync(path, 'utf8') !== data) writeFileAtomic(path, data);
 }
 
 function readMessages(path: string): Map<string, string> {

@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as clack from '@clack/prompts';
 import { CANCELLED, runFlow } from './flow.ts';
@@ -76,13 +76,15 @@ async function main(): Promise<number> {
     return 2;
   }
 
+  const target = resolve(dir);
   const workspace = createFsWorkspace({
-    dir: resolve(dir),
+    dir: target,
     src: values.src,
     locales: values.locales,
   });
   try {
-    await runFlow(prompter, workspace);
+    // basename instead of endsWith('/.demo'), so a Windows path with backslashes works too.
+    await runFlow(prompter, workspace, { isDemo: basename(target) === '.demo' });
     return 0;
   } catch (error) {
     clack.log.error(error instanceof Error ? error.message : String(error));

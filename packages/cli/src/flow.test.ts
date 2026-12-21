@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { flattenMessages } from '@i18n-assistant/core';
 import type { ApplyResult, SessionInput } from '@i18n-assistant/core';
 import { describe, expect, it } from 'vitest';
-import { CANCELLED, markedLine, runFlow } from './flow.ts';
+import { CANCELLED, DIFF_HINT, markedLine, runFlow } from './flow.ts';
 import type { Cancelled, Choice, Prompter, TextRequest, Workspace } from './flow.ts';
 
 const FIXTURES = join(import.meta.dirname, '../../../fixtures');
@@ -62,6 +62,7 @@ const typeDefaults: TextScript = (request) => {
 class FakePrompter implements Prompter {
   readonly questions: string[] = [];
   readonly errors: string[] = [];
+  readonly messages: string[] = [];
   readonly notes: { title: string; message: string }[] = [];
   readonly texts: TextRequest[] = [];
   readonly selects: { message: string; labels: string[] }[] = [];
@@ -76,8 +77,12 @@ class FakePrompter implements Prompter {
 
   intro(): void {}
   outro(): void {}
-  info(): void {}
-  success(): void {}
+  info(message: string): void {
+    this.messages.push(message);
+  }
+  success(message: string): void {
+    this.messages.push(message);
+  }
   note(message: string, title: string): void {
     this.notes.push({ title, message });
   }
@@ -138,8 +143,10 @@ class MemoryWorkspace implements Workspace {
     this.session = null;
     this.deletes++;
   }
-  writeResult(result: ApplyResult): void {
+  writeResult(result: ApplyResult): string[] {
     this.results.push(result);
+    const files = result.files.filter((file) => file.changed).map((file) => file.path);
+    return result.stats.created > 0 ? [...files, 'locales/tr.json', 'locales/en.json'] : files;
   }
 
   historyLength(): number {
@@ -402,6 +409,85 @@ describe('runFlow', () => {
       pending: 10,
     });
     expect(workspace.session).toBeNull();
+  });
+});
+
+describe('runFlow: empty session', () => {
+  it('writes no session file when Ctrl+C comes before the first answer', async () => {
+    const workspace = new MemoryWorkspace(fixtureInput());
+
+    expect(await runFlow(new FakePrompter(atQuestion(0, CANCELLED)), workspace)).toBe('saved');
+
+    expect(workspace.sessionWrites).toEqual([]);
+    expect(workspace.session).toBeNull();
+  });
+
+  it('deletes an existing session file instead of saving an empty one', async () => {
+    const workspace = new MemoryWorkspace(fixtureInput());
+    await runFlow(new FakePrompter(atQuestion(2, 'Save and exit')), workspace);
+    expect(workspace.historyLength()).toBe(2);
+
+    // Start over, then quit right away: nothing is left to continue.
+    const restart = new FakePrompter((message, labels, question) => {
+      if (question === null) return 'Start over';
+      return CANCELLED;
+    });
+    await runFlow(restart, workspace);
+    expect(workspace.session).toBeNull();
+
+    // So the next run starts fresh, without asking "Continue / Start over".
+    const next = new FakePrompter(atQuestion(0, 'Save and exit'));
+    await runFlow(next, workspace);
+    expect(next.selects[0]?.message).toBe(`What should "${QUESTIONS[0]}" become?`);
+  });
+
+  it('deletes the session file when undo goes back to no answers', async () => {
+    const prompter = new FakePrompter((message, labels, question) => {
+      if (question === QUESTIONS[1]) return 'Undo';
+      if (question === QUESTIONS[0] && prompter.questions.length > 1) return 'Save and exit';
+      return answerAll(message, labels, question);
+    });
+    const workspace = new MemoryWorkspace(fixtureInput());
+
+    await runFlow(prompter, workspace);
+
+    expect(workspace.sessionWrites).toHaveLength(1);
+    expect(workspace.session).toBeNull();
+  });
+});
+
+describe('runFlow: finish hint', () => {
+  it('shows the git diff hint for the demo directory', async () => {
+    const prompter = new FakePrompter();
+    await runFlow(prompter, new MemoryWorkspace(fixtureInput()), { isDemo: true });
+
+    expect(prompter.messages).toEqual([`See the changes with: ${DIFF_HINT}`]);
+  });
+
+  it('lists the changed files for any other directory', async () => {
+    const prompter = new FakePrompter();
+    await runFlow(prompter, new MemoryWorkspace(fixtureInput()));
+
+    expect(prompter.messages).toEqual([
+      'Changed files:\n' +
+        '  src/ProfilePage.vue\n' +
+        '  src/SettingsPage.vue\n' +
+        '  locales/tr.json\n' +
+        '  locales/en.json',
+    ]);
+    expect(prompter.messages.join('')).not.toContain('git diff');
+  });
+
+  it('says so when nothing changed', async () => {
+    const input: SessionInput = {
+      files: [{ path: 'src/EmptyPage.vue', source: '<template><div /></template>' }],
+      tr: new Map(),
+      en: new Map(),
+    };
+    const prompter = new FakePrompter();
+    await runFlow(prompter, new MemoryWorkspace(input));
+
+    expect(prompter.messages).toEqual(['No files changed.']);
   });
 });
 

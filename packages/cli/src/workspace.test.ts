@@ -70,6 +70,27 @@ describe('createFsWorkspace', () => {
     workspace.deleteSession(); // deleting twice is fine
   });
 
+  it('writes only changed files and returns their relative paths', () => {
+    const workspace = setup();
+    const en = readFileSync(join(dir, 'locales/en.json'), 'utf8');
+
+    const written = workspace.writeResult({
+      files: [
+        { path: 'src/SettingsPage.vue', source: 'new source', changed: true },
+        { path: 'src/components/ProfileCard.vue', source: 'ignored', changed: false },
+      ],
+      tr: '{\n  "common": {\n    "save": "Kaydet",\n    "back": "Geri"\n  }\n}\n',
+      en,
+      stats: { replaced: 1, created: 0, skipped: 0, pending: 0 },
+    });
+
+    expect(written).toEqual(['src/SettingsPage.vue', 'locales/tr.json']);
+    expect(readFileSync(join(dir, 'src/SettingsPage.vue'), 'utf8')).toBe('new source');
+    expect(readFileSync(join(dir, 'src/components/ProfileCard.vue'), 'utf8')).toBe(
+      '<template>Profil</template>',
+    );
+  });
+
   it('names the file when a locale file is not valid JSON', () => {
     const workspace = setup();
     writeFileSync(join(dir, 'locales/en.json'), '{ broken');
