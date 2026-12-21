@@ -1,0 +1,20 @@
+{
+  "common": {
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "back": "Geri"
+  },
+  "profile": {
+    "title": "Profil",
+    "saveBtn": "Kaydet",
+    "email": "E-posta",
+    "changePhoto": "Fotoğrafı değiştir"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "notifications": "Bildirimler",
+    "language": "Dil",
+    "searchPlaceholder": "Ayarlarda ara"
+  }
+}

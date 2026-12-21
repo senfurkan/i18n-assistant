@@ -1,9 +1,9 @@
 /**
- * Metni eşleştirme için normalize eder.
- * "Kaydet", " kaydet ", "KAYDET" aynı kelime sayılır.
+ * Normalizes text for matching.
+ * "Kaydet", " kaydet " and "KAYDET" count as the same word.
  *
- * toLocaleLowerCase('tr-TR') şart: "İ" → "i", "I" → "ı".
- * Düz toLowerCase() "I" harfini "i" yapar ve Türkçe kelimeyi bozar.
+ * toLocaleLowerCase('tr-TR') is required: "İ" → "i", "I" → "ı".
+ * A plain toLowerCase() turns "I" into "i" and corrupts Turkish words.
  */
 export function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');

@@ -2,21 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { normalizeText } from './normalize.ts';
 
 describe('normalizeText', () => {
-  it('boşlukları kırpar ve tekleştirir', () => {
+  it('trims and collapses whitespace', () => {
     expect(normalizeText('  Profil   ayarları \n')).toBe('profil ayarları');
   });
 
-  it('büyük/küçük harf farkını yok sayar', () => {
+  it('ignores case differences', () => {
     expect(normalizeText('KAYDET')).toBe(normalizeText('Kaydet'));
   });
 
-  it('Türkçe İ/I harflerini doğru küçültür', () => {
+  it('lowercases Turkish İ/I correctly', () => {
     expect(normalizeText('İPTAL')).toBe('iptal');
     expect(normalizeText('IŞIK')).toBe('ışık');
   });
 
-  it('düz toLowerCase ile farkı gösterir', () => {
-    // Bu test neden tr-TR kullandığımızı belgeliyor.
+  it('shows the difference from plain toLowerCase', () => {
+    // This test documents why we use tr-TR.
     expect('IŞIK'.toLowerCase()).not.toBe(normalizeText('IŞIK'));
   });
 });
