@@ -55,3 +55,16 @@ The two `Kaydet` texts are one question: the key chosen once is used for both. S
 | `alt=""`, `class`, `type`, `src` values                       | both             | —    | not text to translate           |
 | HTML comment at the top of the file                           | both             | —    | a comment, not template content |
 | `<script setup>` block                                        | both             | —    | only `<template>` is scanned    |
+
+## Known limitations
+
+These are known gaps of the scanner and of `applySession`. They will move into the main README.
+
+- **Text mixed with interpolation is split.** In `<p>Merhaba {{ name }}</p>` only `Merhaba` is
+  found and replaced, so the sentence ends up in two pieces. The proper fix is one key with a
+  parameter, `$t('key', { name })`. Out of scope for now.
+- **Entities are replaced together with the text.** In `<button>&nbsp;Kaydet</button>` the
+  finding covers `&nbsp;Kaydet`, so the `&nbsp;` disappears when the text becomes
+  `{{ $t('key') }}`.
+- **Strings inside `<script>` are not scanned.** Only the `<template>` block is read, so a text
+  such as `toast('Kaydedildi')` in `<script setup>` is not found.

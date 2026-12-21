@@ -1,7 +1,7 @@
 export { normalizeText } from './normalize.ts';
 export { scanTemplate } from './scan.ts';
 export type { Finding } from './scan.ts';
-export { flattenMessages } from './messages.ts';
+export { flattenMessages, serializeMessages, unflattenMessages } from './messages.ts';
 export type { LocaleMessages } from './messages.ts';
 export { createMatcher } from './match.ts';
 export type { MatchResult } from './match.ts';
@@ -25,3 +25,5 @@ export type {
   SessionView,
   ViewItem,
 } from './session.ts';
+export { applySession } from './apply.ts';
+export type { ApplyResult } from './apply.ts';
