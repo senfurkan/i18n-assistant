@@ -80,7 +80,7 @@ describe('startSession / getView', () => {
   });
 });
 
-describe('answer: create and autoFromSession', () => {
+describe('answer: create', () => {
   it('moves to the next item and resolves the same text later without asking', () => {
     const input = makeInput();
     const state = mustAnswer(
@@ -94,10 +94,10 @@ describe('answer: create and autoFromSession', () => {
       ['Ad Soyad', 'decided'],
       ['Geri', 'auto'],
       ['Kaydet', 'needsInput'],
-      ['Ad Soyad', 'autoFromSession'],
+      ['Ad Soyad', 'resolvedFromSession'],
       ['Telefon', 'needsInput'],
     ]);
-    expect(view.items[3]?.key).toBe('profile.fullName');
+    expect(view.items[3]).toMatchObject({ key: 'profile.fullName', decisionType: 'create' });
     expect(view.current?.finding.text).toBe('Kaydet');
     expect(view.progress).toEqual({ done: 1, total: 3 });
   });
@@ -183,6 +183,33 @@ describe('answer: create validation', () => {
     expect(errorFor(start, create('profile.fullName', 'Ad Soyad', '  '))).toMatch(/English/);
   });
 
+  it('rejects a tr value that exists in tr.json and names the key', () => {
+    expect(errorFor(start, create('profile.fullName', 'Geri', 'Full name'))).toBe(
+      'Turkish text "Geri" already exists as common.back. Use that key instead.',
+    );
+  });
+
+  it('lists every key, sorted, when the tr value exists more than once', () => {
+    expect(errorFor(start, create('profile.fullName', ' KAYDET ', 'Full name'))).toBe(
+      'Turkish text "KAYDET" already exists as common.save, profile.saveBtn. ' +
+        'Use one of these keys instead.',
+    );
+  });
+
+  it('rejects a tr value created earlier in this session', () => {
+    const state = mustAnswer(input, start, create('profile.fullName', '', 'Full name'));
+    expect(errorFor(state, create('profile.label', 'ad soyad', 'Label'))).toBe(
+      'Turkish text "ad soyad" already exists as profile.fullName. Use that key instead.',
+    );
+  });
+
+  it('rejects create on an ambiguous item with an empty tr (it falls back to the existing text)', () => {
+    const state = mustAnswer(input, start, create('profile.fullName', '', 'Full name'));
+    expect(errorFor(state, create('profile.saveLabel', '', 'Save'))).toMatch(
+      /"Kaydet" already exists as common.save, profile.saveBtn/,
+    );
+  });
+
   it('does not change the state on an error', () => {
     const before = serializeSession(start);
     errorFor(start, create('bad', '', ''));
@@ -210,9 +237,76 @@ describe('answer: useExisting', () => {
     });
   });
 
-  it('rejects useExisting on an item that is not ambiguous', () => {
-    const result = answer(input, startSession(input), { type: 'useExisting', key: 'common.save' });
-    expect(result).toEqual({ ok: false, error: expect.stringMatching(/more than one key/) });
+  it('accepts any tr key on a new item', () => {
+    const state = mustAnswer(input, startSession(input), {
+      type: 'useExisting',
+      key: 'common.back',
+    });
+    expect(getView(input, state).items[0]).toMatchObject({
+      status: 'decided',
+      key: 'common.back',
+      decisionType: 'useExisting',
+    });
+  });
+
+  it('accepts a key created in this session on a new item', () => {
+    let state = mustAnswer(input, atKaydet, { type: 'useExisting', key: 'common.save' });
+    // Current item is now "Telefon" (new).
+    state = mustAnswer(input, state, { type: 'useExisting', key: 'profile.fullName' });
+    expect(getView(input, state).items[4]).toMatchObject({ key: 'profile.fullName' });
+  });
+
+  it('rejects an unknown key on a new item', () => {
+    const result = answer(input, startSession(input), { type: 'useExisting', key: 'profile.nope' });
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/does not exist/) });
+  });
+});
+
+describe('propagation: one decision per normalized text', () => {
+  // Items: Ad Soyad (new), Kaydet (ambiguous), AD SOYAD (new), kaydet (ambiguous).
+  const source =
+    '<template><p>Ad Soyad</p><p>Kaydet</p><span>AD SOYAD</span><span>kaydet</span></template>';
+  const input = makeInput(source);
+  const start = startSession(input);
+
+  it.each<[string, Decision, string | null]>([
+    ['create', create('profile.fullName', '', 'Full name'), 'profile.fullName'],
+    ['useExisting', { type: 'useExisting', key: 'profile.title' }, 'profile.title'],
+    ['skip', { type: 'skip' }, null],
+  ])('%s covers the later same text, and undo makes it needsInput again', (type, decision, key) => {
+    const answered = mustAnswer(input, start, decision);
+    const view = getView(input, answered);
+    expect(view.items[0]).toMatchObject({ status: 'decided', key, decisionType: type });
+    expect(view.items[2]).toMatchObject({ status: 'resolvedFromSession', key, decisionType: type });
+    expect(view.current?.finding.text).toBe('Kaydet');
+
+    const undone = undo(answered);
+    expect(getView(input, undone)).toEqual(getView(input, start));
+    expect(getView(input, undone).items[2]?.status).toBe('needsInput');
+  });
+
+  it('a candidate chosen for an ambiguous text covers the later same text', () => {
+    let state = mustAnswer(input, start, { type: 'skip' });
+    state = mustAnswer(input, state, { type: 'useExisting', key: 'common.save' });
+    const view = getView(input, state);
+    expect(view.items[3]).toMatchObject({
+      status: 'resolvedFromSession',
+      key: 'common.save',
+      decisionType: 'useExisting',
+    });
+    expect(view).toMatchObject({ isComplete: true, progress: { done: 2, total: 2 } });
+  });
+
+  it('resolves an item by the tr value of a created key, not only by the original text', () => {
+    const other = makeInput('<template><p>Ad Soyad</p><p>Ad ve soyad</p></template>');
+    const otherStart = startSession(other);
+    const state = mustAnswer(other, otherStart, create('profile.fullName', 'Ad ve soyad', 'Name'));
+    expect(getView(other, state).items[1]).toMatchObject({
+      status: 'resolvedFromSession',
+      key: 'profile.fullName',
+      decisionType: 'create',
+    });
+    expect(getView(other, undo(state)).items[1]?.status).toBe('needsInput');
   });
 });
 
@@ -223,7 +317,11 @@ describe('answer: skip and completion', () => {
     const view = getView(input, skipped);
 
     expect(view.items[0]).toMatchObject({ status: 'decided', key: null });
-    expect(view.items[3]).toMatchObject({ status: 'skippedFromSession', key: null });
+    expect(view.items[3]).toMatchObject({
+      status: 'resolvedFromSession',
+      key: null,
+      decisionType: 'skip',
+    });
     expect(view.current?.finding.text).toBe('Kaydet');
     expect(view.progress).toEqual({ done: 1, total: 3 });
   });
@@ -396,8 +494,8 @@ describe('session on fixtures', () => {
 
   it('runs to completion, asking each normalized text exactly once', () => {
     let state = startSession(input);
-    // 18 findings: 7 auto, 11 need input. The 11 are 9 questions: "Hesap bilgileri" (2 files)
-    // and "Yardım" (twice in SettingsPage.vue) count once each.
+    // 19 findings: 7 auto, 12 need input. The 12 are 9 questions: "Hesap bilgileri" and
+    // "Kaydet" (once per file) and "Yardım" (twice in SettingsPage.vue) count once each.
     expect(getView(input, state).progress).toEqual({ done: 0, total: 9 });
 
     const asked: string[] = [];
@@ -415,7 +513,7 @@ describe('session on fixtures', () => {
 
     const view = getView(input, state);
     expect(view.isComplete).toBe(true);
-    expect(view.items).toHaveLength(18);
+    expect(view.items).toHaveLength(19);
     expect(view.progress).toEqual({ done: 9, total: 9 });
     expect(asked).toHaveLength(9);
     expect(new Set(asked).size).toBe(asked.length);
@@ -426,12 +524,25 @@ describe('session on fixtures', () => {
         .map((item) => [item.path, item.status, item.key]);
     expect(resolved('Hesap bilgileri')).toEqual([
       ['src/ProfilePage.vue', 'decided', 'profile.accountInfo'],
-      ['src/SettingsPage.vue', 'autoFromSession', 'profile.accountInfo'],
+      ['src/SettingsPage.vue', 'resolvedFromSession', 'profile.accountInfo'],
     ]);
     expect(resolved('Yardım')).toEqual([
       ['src/SettingsPage.vue', 'decided', 'common.help'],
-      ['src/SettingsPage.vue', 'autoFromSession', 'common.help'],
+      ['src/SettingsPage.vue', 'resolvedFromSession', 'common.help'],
     ]);
+    expect(resolved('Kaydet')).toEqual([
+      ['src/ProfilePage.vue', 'decided', 'common.save'],
+      ['src/SettingsPage.vue', 'resolvedFromSession', 'common.save'],
+    ]);
+
+    // No duplicate translation: created tr values are unique, and none is already in tr.json.
+    const createdTr = state.history.flatMap(({ decision }) =>
+      decision.type === 'create' ? [normalizeText(decision.tr)] : [],
+    );
+    const existingTr = new Set([...input.tr.values()].map(normalizeText));
+    expect(createdTr).toHaveLength(7);
+    expect(new Set(createdTr).size).toBe(createdTr.length);
+    expect(createdTr.filter((text) => existingTr.has(text))).toEqual([]);
     expect(resolved('Varsayılanlara dön')).toEqual([['src/SettingsPage.vue', 'decided', null]]);
   });
 });

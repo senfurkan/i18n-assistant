@@ -38,13 +38,20 @@ export interface SessionItem {
   match: MatchResult;
 }
 
-export type ItemStatus =
-  'auto' | 'needsInput' | 'decided' | 'autoFromSession' | 'skippedFromSession';
+/**
+ * - auto: matched exactly one key in tr at start.
+ * - decided: the user answered this item.
+ * - resolvedFromSession: an earlier answer covers it (same text, or the tr of a created key).
+ * - needsInput: still to be asked.
+ */
+export type ItemStatus = 'auto' | 'needsInput' | 'decided' | 'resolvedFromSession';
 
 export interface ViewItem extends SessionItem {
   status: ItemStatus;
   /** The key the text resolves to, or null (needs input, or skipped). */
   key: string | null;
+  /** Type of the decision that resolved the item (its own or an earlier one), else null. */
+  decisionType: Decision['type'] | null;
 }
 
 export interface SessionView {
@@ -67,37 +74,39 @@ export function startSession(input: SessionInput): SessionState {
 export function getView(input: SessionInput, state: SessionState): SessionView {
   const { items, byId } = prepare(input);
   const decisions = new Map<string, Decision>();
-  // Normalized text -> how this session already resolved it. The first decision wins.
-  // create resolves its tr text to the new key; skip resolves the skipped item's own text.
-  const resolved = new Map<
-    string,
-    { status: 'autoFromSession'; key: string } | { status: 'skippedFromSession'; key: null }
-  >();
+  // Normalized text -> the decision that already covers it. The first decision wins.
+  // A decision covers the original text of the item it answered, and a create also covers
+  // its tr value, exactly as if that key had been in tr.json.
+  const covered = new Map<string, Decision>();
+  const cover = (text: string, decision: Decision) => {
+    const normalized = normalizeText(text);
+    if (!covered.has(normalized)) covered.set(normalized, decision);
+  };
   for (const { itemId, decision } of state.history) {
     decisions.set(itemId, decision);
-    if (decision.type === 'create') {
-      const text = normalizeText(decision.tr);
-      if (!resolved.has(text)) resolved.set(text, { status: 'autoFromSession', key: decision.key });
-    } else if (decision.type === 'skip') {
-      const item = byId.get(itemId);
-      const text = item && normalizeText(item.finding.text);
-      if (text !== undefined && !resolved.has(text)) {
-        resolved.set(text, { status: 'skippedFromSession', key: null });
-      }
-    }
+    const item = byId.get(itemId);
+    if (item) cover(item.finding.text, decision);
+    if (decision.type === 'create') cover(decision.tr, decision);
   }
 
   // Deriving from the whole history is the same as replaying it step by step: an item that is
   // resolved from the session can never be the current item later, so it never gets a decision.
   const viewItems = items.map((item): ViewItem => {
-    if (item.match.status === 'matched') return { ...item, status: 'auto', key: item.match.key };
-    const decision = decisions.get(item.id);
-    if (decision) {
-      return { ...item, status: 'decided', key: decision.type === 'skip' ? null : decision.key };
+    if (item.match.status === 'matched') {
+      return { ...item, status: 'auto', key: item.match.key, decisionType: null };
     }
-    const fromSession = resolved.get(normalizeText(item.finding.text));
-    if (fromSession) return { ...item, ...fromSession };
-    return { ...item, status: 'needsInput', key: null };
+    const own = decisions.get(item.id);
+    if (own) return { ...item, status: 'decided', key: keyOf(own), decisionType: own.type };
+    const earlier = covered.get(normalizeText(item.finding.text));
+    if (earlier) {
+      return {
+        ...item,
+        status: 'resolvedFromSession',
+        key: keyOf(earlier),
+        decisionType: earlier.type,
+      };
+    }
+    return { ...item, status: 'needsInput', key: null, decisionType: null };
   });
 
   const current = viewItems.find((item) => item.status === 'needsInput') ?? null;
@@ -107,6 +116,10 @@ export function getView(input: SessionInput, state: SessionState): SessionView {
     progress: progressOf(viewItems),
     isComplete: current === null,
   };
+}
+
+function keyOf(decision: Decision): string | null {
+  return decision.type === 'skip' ? null : decision.key;
 }
 
 /**
@@ -286,20 +299,28 @@ function checkDecision(
   current: SessionItem,
   decision: Decision,
 ): { ok: true; decision: Decision } | { ok: false; error: string } {
+  const created = state.history.flatMap((entry) =>
+    entry.decision.type === 'create' ? [entry.decision] : [],
+  );
+  const createdKeys = created.map((entry) => entry.key);
+
   switch (decision.type) {
     case 'skip':
       return { ok: true, decision: { type: 'skip' } };
 
     case 'useExisting': {
-      if (current.match.status !== 'ambiguous') {
-        return fail('useExisting is only allowed when the text matches more than one key');
+      const { key } = decision;
+      // The current item is never 'matched' (that is auto), so it is 'ambiguous' or 'new'.
+      if (current.match.status === 'ambiguous') {
+        if (!current.match.keys.includes(key)) {
+          return fail(
+            `Key "${key}" is not one of the candidates: ${current.match.keys.join(', ')}`,
+          );
+        }
+      } else if (!input.tr.has(key) && !createdKeys.includes(key)) {
+        return fail(`Key "${key}" does not exist in tr or among the keys created in this session`);
       }
-      if (!current.match.keys.includes(decision.key)) {
-        return fail(
-          `Key "${decision.key}" is not one of the candidates: ${current.match.keys.join(', ')}`,
-        );
-      }
-      return { ok: true, decision: { type: 'useExisting', key: decision.key } };
+      return { ok: true, decision: { type: 'useExisting', key } };
     }
 
     case 'create': {
@@ -313,9 +334,6 @@ function checkDecision(
       if (input.tr.has(key) || input.en.has(key)) {
         return fail(`Key "${key}" already exists in the locale messages`);
       }
-      const createdKeys = state.history.flatMap((entry) =>
-        entry.decision.type === 'create' ? [entry.decision.key] : [],
-      );
       if (createdKeys.includes(key)) {
         return fail(`Key "${key}" was already created earlier in this session`);
       }
@@ -327,9 +345,22 @@ function checkDecision(
           );
         }
       }
+
+      const tr = decision.tr.trim() === '' ? current.finding.text : decision.tr.trim();
+      // Never create a second key for a Turkish text that already has one.
+      const text = normalizeText(tr);
+      const owners = [
+        ...[...input.tr].filter(([, value]) => normalizeText(value) === text).map(([k]) => k),
+        ...created.filter((entry) => normalizeText(entry.tr) === text).map((entry) => entry.key),
+      ].sort();
+      if (owners.length > 0) {
+        const advice =
+          owners.length === 1 ? 'Use that key instead.' : 'Use one of these keys instead.';
+        return fail(`Turkish text "${tr}" already exists as ${owners.join(', ')}. ${advice}`);
+      }
+
       const en = decision.en.trim();
       if (en === '') return fail('The English text must not be empty');
-      const tr = decision.tr.trim() === '' ? current.finding.text : decision.tr.trim();
       return { ok: true, decision: { type: 'create', key, tr, en } };
     }
   }

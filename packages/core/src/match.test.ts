@@ -97,6 +97,7 @@ describe('createMatcher on fixtures', () => {
       ['Ayarlarda ara', matched('settings.searchPlaceholder')],
       ['Bildirimler', matched('settings.notifications')],
       ['E-posta bildirimleri', NEW],
+      ['Kaydet', { status: 'ambiguous', keys: ['common.save', 'profile.saveBtn'] }],
       ['Karanlık mod', NEW],
       ['Dil', matched('settings.language')],
       ['Hesap bilgileri', NEW],

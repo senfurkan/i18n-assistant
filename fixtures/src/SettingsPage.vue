@@ -9,6 +9,7 @@
                                        <span>&nbsp;</span>
   g) Same MISSING text in 2 files ... <a>Hesap bilgileri</a> (also in ProfilePage.vue), asked only once
   h) Same MISSING text twice here ... <a>Yardım</a> and title="Yardım", asked only once
+  i) Same multiple match in 2 files . <button>Kaydet</button> (also in ProfilePage.vue), chosen only once
 -->
 <script setup lang="ts">
 defineProps<{
@@ -32,6 +33,7 @@ defineProps<{
       <span>:</span>
       <span>{{ unreadCount }}</span>
     </div>
+    <button>Kaydet</button>
 
     <div class="row">
       <label>Karanlık mod</label>

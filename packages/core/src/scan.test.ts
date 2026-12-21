@@ -100,6 +100,7 @@ describe('scanTemplate on fixtures', () => {
       'Ayarlarda ara',
       'Bildirimler',
       'E-posta bildirimleri',
+      'Kaydet',
       'Karanlık mod',
       'Dil',
       'Hesap bilgileri',

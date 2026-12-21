@@ -8,6 +8,7 @@
   f) Must not be caught ............. {{ user.name }}, {{ user.email }}, <span>:</span>, <span>—</span>,
                                        <span>12</span>, <span> </span>
   g) Same MISSING text in 2 files ... <h2>Hesap bilgileri</h2> (also in SettingsPage.vue), asked only once
+  i) Same multiple match in 2 files . <button>Kaydet</button> (also in SettingsPage.vue), chosen only once
 -->
 <script setup lang="ts">
 defineProps<{
