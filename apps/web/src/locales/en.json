@@ -1,7 +1,12 @@
 {
   "app": {
     "title": "i18n-assistant",
-    "tagline": "Find hard-coded texts in Vue templates and turn them into i18n keys."
+    "tagline": "Finds hard-coded texts in Vue templates, matches them to your existing i18n keys and asks you only about the rest.",
+    "howTo": "Answer the questions in the middle; watch the files change on the right.",
+    "navLabel": "Project links",
+    "github": "View on GitHub",
+    "newTab": "(opens in a new tab)",
+    "cli": "Run it in your terminal"
   },
   "language": {
     "label": "Interface language",
@@ -16,8 +21,49 @@
   "pane": {
     "source": "Source",
     "wizard": "Wizard",
-    "result": "Result",
-    "comingSoon": "Coming in 8b."
+    "result": "Result"
+  },
+  "source": {
+    "tabsLabel": "Source files",
+    "legendLabel": "Legend",
+    "legend": {
+      "current": "Current question",
+      "open": "Open",
+      "auto": "Matched automatically",
+      "answered": "Answered",
+      "skipped": "Skipped"
+    },
+    "status": {
+      "current": "Current question",
+      "open": "Open: not answered yet",
+      "auto": "Matched automatically: {key}",
+      "answered": "Answered: {key}",
+      "answeredEarlier": "Answered by an earlier answer to the same text: {key}",
+      "skipped": "Skipped: stays as it is"
+    }
+  },
+  "result": {
+    "tabsLabel": "Result files",
+    "changed": "(changed)",
+    "modeLabel": "View",
+    "modeDiff": "Diff",
+    "modeFull": "Full file",
+    "noChanges": "No changes in this file yet.",
+    "unchanged": "{count} unchanged line | {count} unchanged lines",
+    "added": "Added:",
+    "removed": "Removed:",
+    "stats": {
+      "label": "Result so far",
+      "replaced": "texts replaced",
+      "created": "keys created",
+      "skipped": "texts skipped",
+      "pending": "texts left"
+    }
+  },
+  "cli": {
+    "title": "Run it in your terminal",
+    "intro": "The same session runs as an interactive CLI. It works on a copy of the sample project, so the fixtures stay untouched.",
+    "note": "Needs Node.js 22.18 or newer."
   },
   "wizard": {
     "progressLabel": "Questions answered",

@@ -1,7 +1,12 @@
 {
   "app": {
     "title": "i18n-assistant",
-    "tagline": "Vue şablonlarındaki düz metinleri bul ve i18n key'lerine dönüştür."
+    "tagline": "Vue şablonlarındaki düz metinleri bulur, mevcut i18n key'lerinle eşleştirir ve sadece kalanları sana sorar.",
+    "howTo": "Ortadaki soruları cevapla; sağda dosyaların değiştiğini izle.",
+    "navLabel": "Proje bağlantıları",
+    "github": "GitHub'da incele",
+    "newTab": "(yeni sekmede açılır)",
+    "cli": "Terminalde çalıştır"
   },
   "language": {
     "label": "Arayüz dili",
@@ -16,8 +21,49 @@
   "pane": {
     "source": "Kaynak",
     "wizard": "Sihirbaz",
-    "result": "Sonuç",
-    "comingSoon": "8b'de gelecek."
+    "result": "Sonuç"
+  },
+  "source": {
+    "tabsLabel": "Kaynak dosyalar",
+    "legendLabel": "Açıklama",
+    "legend": {
+      "current": "Şu anki soru",
+      "open": "Açık",
+      "auto": "Otomatik eşleşti",
+      "answered": "Cevaplandı",
+      "skipped": "Atlandı"
+    },
+    "status": {
+      "current": "Şu anki soru",
+      "open": "Açık: henüz cevaplanmadı",
+      "auto": "Otomatik eşleşti: {key}",
+      "answered": "Cevaplandı: {key}",
+      "answeredEarlier": "Aynı metne verilen önceki cevapla çözüldü: {key}",
+      "skipped": "Atlandı: olduğu gibi kalıyor"
+    }
+  },
+  "result": {
+    "tabsLabel": "Sonuç dosyaları",
+    "changed": "(değişti)",
+    "modeLabel": "Görünüm",
+    "modeDiff": "Fark",
+    "modeFull": "Tüm dosya",
+    "noChanges": "Bu dosyada henüz değişiklik yok.",
+    "unchanged": "{count} değişmemiş satır",
+    "added": "Eklendi:",
+    "removed": "Silindi:",
+    "stats": {
+      "label": "Şu ana kadarki sonuç",
+      "replaced": "metin değişti",
+      "created": "key oluşturuldu",
+      "skipped": "metin atlandı",
+      "pending": "metin kaldı"
+    }
+  },
+  "cli": {
+    "title": "Terminalde çalıştır",
+    "intro": "Aynı oturum etkileşimli bir CLI olarak da çalışır. Örnek projenin bir kopyası üzerinde çalışır, fixture'lar değişmez.",
+    "note": "Node.js 22.18 veya üstü gerekir."
   },
   "wizard": {
     "progressLabel": "Cevaplanan sorular",

@@ -1,23 +1,86 @@
+/*
+ * Every color is a custom property, with a light and a dark set. Text/background pairs were
+ * checked against WCAG AA (4.5:1 for text, 3:1 for the focus ring and borders that carry
+ * meaning) in both themes. Change a color only together with that check.
+ */
 :root {
-  --bg: #f6f7f9;
+  color-scheme: light dark;
+
+  --bg: #f4f5f7;
   --surface: #ffffff;
-  --text: #1c2027;
-  --muted: #5b6472;
-  --border: #d9dde3;
-  --accent: #2f6fde;
-  --accent-text: #ffffff;
+  --code-bg: #f6f8fa;
+  --border: #d0d7de;
+  /* Borders that identify a control (inputs, buttons): 3:1 against every background. */
+  --input-border: #7d8590;
+  --text: #1b1f24;
+  --muted: #57606a;
+  /* The one accent: the current question, the selected tab, focus, the primary action. */
+  --accent: #0a58ca;
+  --accent-contrast: #ffffff;
   --danger: #b42318;
-  --notice: #fff6db;
-  --radius: 8px;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  --notice-bg: #fdf0c8;
+  --notice-fg: #1b1f24;
+
+  --st-current-fg: var(--accent);
+  --st-current-bg: #dae6fd;
+  --st-open-fg: #7d4400;
+  --st-open-bg: #fdf0c8;
+  --st-auto-fg: #116329;
+  --st-auto-bg: #dcf5e3;
+  --st-answered-fg: #6331b4;
+  --st-answered-bg: #ece4fb;
+  --st-skipped-fg: #57606a;
+  --st-skipped-bg: #e9ecef;
+
+  --add-bg: #e3f8e8;
+  --add-fg: #116329;
+  --remove-bg: #fde8e7;
+  --remove-fg: #a1121e;
+  --flash-bg: #fbeaa0;
+
+  --radius: 6px;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-code:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  font-family: var(--font-ui);
+  font-size: 15px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --code-bg: #10151c;
+    --border: #30363d;
+    --input-border: #768390;
+    --text: #e6edf3;
+    --muted: #9aa4ae;
+    --accent: #5ea2ff;
+    --accent-contrast: #0d1117;
+    --danger: #ff8078;
+    --notice-bg: #3a2b07;
+    --notice-fg: #e6edf3;
+
+    --st-current-bg: #14315a;
+    --st-open-fg: #e7b84a;
+    --st-open-bg: #3a2b07;
+    --st-auto-fg: #5fd47a;
+    --st-auto-bg: #123321;
+    --st-answered-fg: #c9a6ff;
+    --st-answered-bg: #2d2050;
+    --st-skipped-fg: #9aa4ae;
+    --st-skipped-bg: #242b33;
+
+    --add-bg: #11331d;
+    --add-fg: #5fd47a;
+    --remove-bg: #41161b;
+    --remove-fg: #ff8f87;
+    --flash-bg: #3b330a;
+  }
 }
 
 * {
@@ -28,88 +91,160 @@ body {
   margin: 0;
 }
 
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.9em;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+code,
+pre {
+  font-family: var(--font-code);
+  font-size: 0.875rem;
+}
+
+a {
+  color: var(--accent);
 }
 
 button,
 input,
 select {
   font: inherit;
+  color: inherit;
 }
 
 button {
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--border);
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--input-border);
   border-radius: var(--radius);
   background: var(--surface);
-  color: inherit;
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--text);
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
 button.primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--accent-text);
+  color: var(--accent-contrast);
+  font-weight: 600;
 }
 
 button.danger {
   color: var(--danger);
 }
 
+/* Visible focus on everything that can take it. */
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Header */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header ------------------------------------------------------------------------------- */
+
 .header {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 1rem 2rem;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.5rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 
+.header__intro {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 48rem;
+}
+
 .header__title {
-  margin: 0;
-  font-size: 1.25rem;
+  font-family: var(--font-code);
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
 }
 
 .header__tagline {
-  margin: 0;
+  font-size: 1.05rem;
+}
+
+.header__howto {
   color: var(--muted);
 }
 
-.toggle {
+.header__nav {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-.toggle button {
+.link-button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.link-button:hover {
+  border-color: var(--muted);
+}
+
+/* Two or more buttons that work as one switch, with aria-pressed. */
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button {
   border-radius: 0;
 }
 
-.toggle button:first-child {
+.segmented button + button {
+  margin-left: -1px;
+}
+
+.segmented button:first-child {
   border-radius: var(--radius) 0 0 var(--radius);
 }
 
-.toggle button:last-child {
+.segmented button:last-child {
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-.toggle button[aria-pressed='true'] {
+.segmented button[aria-pressed='true'] {
+  position: relative;
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--accent-text);
+  color: var(--accent-contrast);
 }
 
 .notice {
@@ -118,63 +253,377 @@ button.danger {
   align-items: center;
   justify-content: space-between;
   margin: 1rem 1.5rem 0;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
   border-radius: var(--radius);
-  background: var(--notice);
+  background: var(--notice-bg);
+  color: var(--notice-fg);
 }
 
-/* Layout: stacked on mobile, Source | Wizard | Result on desktop. */
+/* Layout ------------------------------------------------------------------------------- */
+
+/* Phone: Wizard, Source, Result stacked (the DOM order). */
 .layout {
   display: grid;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
-}
-
-@media (min-width: 960px) {
-  .layout {
-    grid-template-columns: 1fr minmax(22rem, 1.1fr) 1fr;
-    align-items: start;
-  }
+  /* minmax(0, ...): a long code line must scroll inside its pane, not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem;
 }
 
 .pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   min-width: 0;
-  padding: 1rem;
+  padding: 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
 .pane__title {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
-.placeholder {
-  margin: 0;
-  padding: 2rem 1rem;
-  border: 1px dashed var(--border);
+.scroller {
+  /* Containing block for the absolutely positioned .sr-only texts, so they stay clipped
+     inside the scroll box instead of widening the page. */
+  position: relative;
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+.scroller:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Desktop: Source | Wizard | Result. Each pane is as high as the window and sticks, so the
+   wizard stays visible and the code scrolls inside its own pane. */
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem) minmax(0, 1fr);
+    grid-template-areas: 'source wizard result';
+    align-items: start;
+  }
+
+  .pane--wizard {
+    grid-area: wizard;
+  }
+
+  .pane--source {
+    grid-area: source;
+  }
+
+  .pane--result {
+    grid-area: result;
+  }
+
+  .pane {
+    position: sticky;
+    top: 0.75rem;
+    height: calc(100dvh - 1.5rem);
+  }
+
+  .pane--wizard {
+    overflow: auto;
+  }
+
+  .source,
+  .result {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .scroller {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+.source,
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Tabs --------------------------------------------------------------------------------- */
+
+.tabs {
+  position: relative; /* same reason as .scroller */
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: none;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--border);
+  border-bottom-color: transparent;
+  background: var(--code-bg);
+  color: var(--text);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tab__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Code views --------------------------------------------------------------------------- */
+
+.code {
+  min-width: 100%;
+  width: max-content;
+  margin: 0;
+  padding: 0.4rem 0;
+  list-style: none;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.code__line {
+  display: grid;
+  grid-template-columns: 3.5ch 1fr;
+  gap: 0 0.75rem;
+  min-height: 1.6em;
+  padding-right: 1rem;
+}
+
+.code__num {
+  padding-left: 0.5rem;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+
+.code__sign {
+  user-select: none;
+}
+
+.code__text {
+  white-space: pre;
+}
+
+.code--diff .code__line {
+  grid-template-columns: 3.5ch 3.5ch 1ch 1fr;
+}
+
+.code--full .code__line {
+  grid-template-columns: 3.5ch 1ch 1fr;
+}
+
+.diff--add {
+  background: var(--add-bg);
+}
+
+.diff--add .code__sign {
+  color: var(--add-fg);
+}
+
+.diff--remove {
+  background: var(--remove-bg);
+}
+
+.diff--remove .code__sign {
+  color: var(--remove-fg);
+}
+
+.code__gap {
+  padding: 0.15rem 0.75rem;
+  border-block: 1px dashed var(--border);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+}
+
+.empty {
+  padding: 1.5rem 1rem;
   color: var(--muted);
   text-align: center;
 }
 
-/* Wizard */
+/* The line changed by the last answer: a short glow that fades into the row color. */
+.is-flashed {
+  animation: flash 1.8s ease-out;
+}
+
+@keyframes flash {
+  from {
+    background-color: var(--flash-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-flashed {
+    animation: none;
+    background-color: var(--flash-bg);
+  }
+}
+
+/* Finding highlights: color, a symbol badge and a line style, so no status is color-only. */
+.hl {
+  padding: 0 0.15em;
+  border-radius: 3px;
+  color: var(--text);
+}
+
+.badge {
+  margin-right: 0.3em;
+  font-family: var(--font-ui);
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+.hl--current {
+  background: var(--st-current-bg);
+  outline: 2px solid var(--st-current-fg);
+}
+
+.hl--current .badge {
+  color: var(--st-current-fg);
+}
+
+.hl--open {
+  background: var(--st-open-bg);
+  box-shadow: inset 0 -2px 0 var(--st-open-fg);
+}
+
+.hl--open .badge {
+  color: var(--st-open-fg);
+}
+
+.hl--auto {
+  background: var(--st-auto-bg);
+  text-decoration: underline dotted var(--st-auto-fg);
+  text-underline-offset: 3px;
+}
+
+.hl--auto .badge {
+  color: var(--st-auto-fg);
+}
+
+.hl--answered {
+  background: var(--st-answered-bg);
+  text-decoration: underline solid var(--st-answered-fg);
+  text-underline-offset: 3px;
+}
+
+.hl--answered .badge {
+  color: var(--st-answered-fg);
+}
+
+.hl--skipped {
+  background: var(--st-skipped-bg);
+  outline: 1px dashed var(--st-skipped-fg);
+}
+
+.hl--skipped .badge {
+  color: var(--st-skipped-fg);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.legend li {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.legend__sample .badge {
+  margin: 0;
+}
+
+/* Result ------------------------------------------------------------------------------- */
+
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: baseline;
+}
+
+.stat__value {
+  font-family: var(--font-code);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.result__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.result__bar .segmented button {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8125rem;
+}
+
+/* Wizard ------------------------------------------------------------------------------- */
+
 .wizard {
   display: grid;
   gap: 0.75rem;
 }
 
-.wizard p,
 .wizard h3 {
-  margin: 0;
-}
-
-.wizard h3 {
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .progress {
@@ -185,11 +634,12 @@ button.danger {
 
 .progress progress {
   flex: 1;
-  height: 0.6rem;
+  height: 0.5rem;
   accent-color: var(--accent);
 }
 
 .progress__count {
+  font-family: var(--font-code);
   font-variant-numeric: tabular-nums;
 }
 
@@ -199,11 +649,11 @@ button.danger {
 
 .finding {
   margin: 0;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid var(--accent);
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--st-current-fg);
   border-radius: var(--radius);
-  background: var(--bg);
-  font-size: 1.2rem;
+  background: var(--st-current-bg);
+  font-size: 1.15rem;
   font-weight: 600;
 }
 
@@ -247,10 +697,15 @@ button.danger {
 .field input,
 .field select {
   width: 100%;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--input-border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--code-bg);
+}
+
+.field input {
+  font-family: var(--font-code);
+  font-size: 0.875rem;
 }
 
 .field input[aria-invalid='true'] {
@@ -289,4 +744,41 @@ button.danger {
   margin: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+
+/* CLI section -------------------------------------------------------------------------- */
+
+.cli {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 48rem;
+  margin: 1.5rem auto 3rem;
+  padding: 0 1.5rem;
+}
+
+.cli h2 {
+  font-size: 1.1rem;
+}
+
+.cli__commands {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+.cli__command {
+  display: block;
+}
+
+.cli__command::before {
+  content: '$ ';
+  color: var(--muted);
+  user-select: none;
+}
+
+.cli__note {
+  color: var(--muted);
 }
