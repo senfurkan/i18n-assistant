@@ -34,6 +34,14 @@ export default tseslint.config(
           patterns: [{ group: ['node:*'], message: 'core must not use Node APIs.' }],
         },
       ],
+      // `globals.node` above makes these look defined; they do not exist in the browser.
+      'no-restricted-globals': [
+        'error',
+        ...['process', 'Buffer', '__dirname', '__filename', 'require'].map((name) => ({
+          name,
+          message: 'core must not use Node globals. It has to run in the browser too.',
+        })),
+      ],
     },
   },
   // Prettier en sonda: format kurallarını kapatır, çakışma olmaz.
