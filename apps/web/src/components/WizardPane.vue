@@ -3,6 +3,8 @@ import type { AnswerError, Decision } from '@i18n-assistant/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSessionContext } from '../composables/sessionContext.ts';
+import { createErrorField } from '../createErrorField.ts';
+import type { CreateErrorField } from '../createErrorField.ts';
 import { sessionErrorText } from '../sessionErrorText.ts';
 
 const { t, locale } = useI18n();
@@ -37,6 +39,22 @@ const error = ref<{ where: 'create' | 'other' | 'choice'; error: AnswerError } |
 const errorText = computed(() =>
   error.value ? sessionErrorText(error.value.error, t, locale.value) : '',
 );
+
+/** Where a create-form error belongs; null when the create form has no error. */
+const createTarget = computed<CreateErrorField | null>(() =>
+  error.value?.where === 'create' ? createErrorField(error.value.error.code) : null,
+);
+
+/** aria-invalid only on the field the error is about; absent elsewhere. */
+function invalidIf(field: CreateErrorField): 'true' | undefined {
+  return createTarget.value === field ? 'true' : undefined;
+}
+
+/** Links a field (or the form) to the error text, so a screen reader reads why it is wrong. */
+function describedBy(field: CreateErrorField, ...ids: string[]): string | undefined {
+  const all = createTarget.value === field ? ['create-error', ...ids] : ids;
+  return all.length > 0 ? all.join(' ') : undefined;
+}
 
 const currentId = computed(() => current.value?.id ?? null);
 
@@ -128,7 +146,12 @@ function confirmReset(): void {
         <p>{{ t('wizard.new') }}</p>
 
         <!-- novalidate: the core checks every field and its error is shown below, translated. -->
-        <form class="form" novalidate @submit.prevent="submitCreate">
+        <form
+          class="form"
+          novalidate
+          :aria-describedby="describedBy('form')"
+          @submit.prevent="submitCreate"
+        >
           <h3>{{ t('wizard.create.title') }}</h3>
           <label class="field">
             <span>{{ t('wizard.create.key') }}</span>
@@ -137,7 +160,8 @@ function confirmReset(): void {
               data-first-field
               autocomplete="off"
               spellcheck="false"
-              :aria-invalid="error?.where === 'create'"
+              :aria-invalid="invalidIf('key')"
+              :aria-describedby="describedBy('key')"
             />
           </label>
           <label class="field">
@@ -146,16 +170,25 @@ function confirmReset(): void {
               v-model="draftTr"
               lang="tr"
               :placeholder="current.finding.text"
-              aria-describedby="tr-hint"
+              :aria-invalid="invalidIf('tr')"
+              :aria-describedby="describedBy('tr', 'tr-hint')"
             />
             <small id="tr-hint">{{ t('wizard.create.trHint') }}</small>
           </label>
           <label class="field">
             <span>{{ t('wizard.create.en') }}</span>
-            <input v-model="draftEn" lang="en" aria-required="true" />
+            <input
+              v-model="draftEn"
+              lang="en"
+              aria-required="true"
+              :aria-invalid="invalidIf('en')"
+              :aria-describedby="describedBy('en')"
+            />
           </label>
           <button type="submit" class="primary">{{ t('wizard.create.submit') }}</button>
-          <p v-if="error?.where === 'create'" class="error" role="alert">{{ errorText }}</p>
+          <p v-if="error?.where === 'create'" id="create-error" class="error" role="alert">
+            {{ errorText }}
+          </p>
         </form>
 
         <form class="form" novalidate @submit.prevent="submitOther">
