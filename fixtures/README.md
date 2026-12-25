@@ -58,16 +58,4 @@ The two `Kaydet` texts are one question: the key chosen once is used for both. S
 
 ## Known limitations
 
-These are known gaps of the scanner and of `applySession`. They will move into the main README.
-
-- **Text mixed with interpolation is split.** In `<p>Merhaba {{ name }}</p>` only `Merhaba` is
-  found and replaced, so the sentence ends up in two pieces. The proper fix is one key with a
-  parameter, `$t('key', { name })`. Out of scope for now.
-- **Entities are replaced together with the text.** In `<button>&nbsp;Kaydet</button>` the
-  finding covers `&nbsp;Kaydet`, so the `&nbsp;` disappears when the text becomes
-  `{{ $t('key') }}`.
-- **Strings inside `<script>` are not scanned.** Only the `<template>` block is read, so a text
-  such as `toast('Kaydedildi')` in `<script setup>` is not found.
-- **Keys in existing locale files outside `[a-zA-Z0-9_.-]` are rejected only at apply time.**
-  `flattenMessages` accepts any key, so such a key can be chosen during the session, and
-  `applySession` throws when it would write it into a template.
+See [Known limitations](../README.md#known-limitations) in the main README.
